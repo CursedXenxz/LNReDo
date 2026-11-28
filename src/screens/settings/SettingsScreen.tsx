@@ -59,6 +59,16 @@ const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
           theme={theme}
         />
         <List.Item
+          title={getString('aiIntegration')}
+          icon="creation"
+          onPress={() =>
+            navigation.navigate('SettingsStack', {
+              screen: 'AiIntegrationSettings',
+            })
+          }
+          theme={theme}
+        />
+        <List.Item
           title="Repositories"
           icon="github"
           onPress={() =>

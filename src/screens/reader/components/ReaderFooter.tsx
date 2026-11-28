@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useChapterContext } from '../ChapterContext';
 import { useTheme } from '@hooks/persisted';
+import { useAiTranslation } from '@hooks/persisted/useAiTranslation';
 import { useNovelLayout } from '@screens/novel/NovelContext';
 
 interface ChapterFooterProps {
@@ -67,6 +68,8 @@ const ChapterFooter = ({
   openDrawer,
 }: ChapterFooterProps) => {
   const { nextChapter, prevChapter, navigateChapter } = useChapterContext();
+  const { settings: aiSettings, setSettings: setAiSettings } =
+    useAiTranslation();
   const theme = useTheme();
   const rippleConfig = {
     color: theme.rippleColor,
@@ -133,6 +136,21 @@ const ChapterFooter = ({
             icon="format-list-bulleted"
             size={26}
             iconColor={theme.onSurface}
+          />
+        </Pressable>
+        <Pressable
+          android_ripple={rippleConfig}
+          style={styles.buttonStyles}
+          onPress={() =>
+            setAiSettings({ autoTranslate: !aiSettings.autoTranslate })
+          }
+        >
+          <IconButton
+            icon="translate"
+            size={26}
+            iconColor={
+              aiSettings.autoTranslate ? theme.primary : theme.onSurface
+            }
           />
         </Pressable>
         <Pressable

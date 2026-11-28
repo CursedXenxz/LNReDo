@@ -6,12 +6,14 @@ import {
   View,
   type ScrollViewInstance,
 } from 'react-native';
-import { TextInput } from 'react-native-paper';
 
 import { List } from '@components';
 import { useTheme } from '@hooks/persisted';
 import { useAiTranslation } from '@hooks/persisted/useAiTranslation';
-import { translateChapterHtml } from '@services/translation/aiTranslation';
+import {
+  getProviderPreset,
+  translateChapterHtml,
+} from '@services/translation/aiTranslation';
 import { showToast } from '@utils/showToast';
 import { useChapterContext } from '../../ChapterContext';
 import ReaderSheetPreferenceItem from './ReaderSheetPreferenceItem';
@@ -39,6 +41,7 @@ const TranslateTab = ({ scrollRef }: TranslateTabProps) => {
 
   const cached = getCachedTranslation(chapter.id);
   const showingTranslation = !!cached && activeChapterId === chapter.id;
+  const providerName = getProviderPreset(settings.provider).name;
 
   const handleTranslate = async () => {
     if (isTranslating) return;
@@ -79,10 +82,20 @@ const TranslateTab = ({ scrollRef }: TranslateTabProps) => {
       <View style={styles.section}>
         <List.SubHeader theme={theme}>AI Translation</List.SubHeader>
         <Text style={[styles.note, { color: theme.onSurfaceVariant }]}>
-          Translate this chapter with your own AI API key. Works with any
-          OpenAI-compatible API (OpenAI, OpenRouter, DeepSeek, Groq, Gemini, a
-          local server…). The key is stored only on this device.
+          Provider, API key and model are set in Settings → AI Integration.
+          Currently: {providerName}
+          {settings.model ? ` · ${settings.model}` : ''}. The key is stored only
+          on this device.
         </Text>
+
+        <ReaderSheetPreferenceItem
+          label="Auto-translate chapters"
+          value={settings.autoTranslate}
+          onPress={() =>
+            setSettings({ autoTranslate: !settings.autoTranslate })
+          }
+          theme={theme}
+        />
 
         <List.Item
           title={
@@ -132,49 +145,6 @@ const TranslateTab = ({ scrollRef }: TranslateTabProps) => {
         ) : null}
       </View>
 
-      <View style={styles.section}>
-        <List.SubHeader theme={theme}>Your API</List.SubHeader>
-        <View style={styles.inputs}>
-          <TextInput
-            label="API key"
-            value={settings.apiKey}
-            onChangeText={apiKey => setSettings({ apiKey })}
-            mode="outlined"
-            secureTextEntry
-            autoCapitalize="none"
-            autoCorrect={false}
-            style={styles.input}
-          />
-          <TextInput
-            label="Base URL"
-            value={settings.baseUrl}
-            onChangeText={baseUrl => setSettings({ baseUrl })}
-            mode="outlined"
-            autoCapitalize="none"
-            autoCorrect={false}
-            style={styles.input}
-          />
-          <TextInput
-            label="Model"
-            value={settings.model}
-            onChangeText={model => setSettings({ model })}
-            mode="outlined"
-            autoCapitalize="none"
-            autoCorrect={false}
-            style={styles.input}
-          />
-          <TextInput
-            label="Translate to (language)"
-            value={settings.targetLanguage}
-            onChangeText={targetLanguage => setSettings({ targetLanguage })}
-            mode="outlined"
-            autoCapitalize="none"
-            autoCorrect={false}
-            style={styles.input}
-          />
-        </View>
-      </View>
-
       <View style={styles.bottomSpacing} />
     </ScrollView>
   );
@@ -202,12 +172,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     paddingHorizontal: 16,
     paddingTop: 8,
-  },
-  inputs: {
-    paddingHorizontal: 16,
-  },
-  input: {
-    marginBottom: 8,
   },
   bottomSpacing: {
     height: 24,

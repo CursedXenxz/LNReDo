@@ -2,8 +2,11 @@ import { useCallback } from 'react';
 import { useMMKVObject, useMMKVString } from 'react-native-mmkv';
 
 import {
+  AI_PROVIDERS,
+  AiProviderId,
   AiTranslationSettings,
   defaultAiTranslationSettings,
+  getProviderPreset,
 } from '@services/translation/aiTranslation';
 
 export const AI_TRANSLATION_SETTINGS = 'AI_TRANSLATION_SETTINGS';
@@ -21,6 +24,19 @@ type TranslationCache = Record<number, CachedTranslation>;
 /** Keep only the most recent chapters so translations cannot grow forever. */
 const MAX_CACHED_CHAPTERS = 15;
 
+/** Settings saved before providers existed get matched to a preset by URL. */
+const inferProvider = (
+  stored?: Partial<AiTranslationSettings>,
+): AiProviderId => {
+  if (stored?.provider) return stored.provider;
+  const baseUrl = stored?.baseUrl?.trim().replace(/\/+$/, '');
+  if (!baseUrl) return defaultAiTranslationSettings.provider;
+  const match = AI_PROVIDERS.find(
+    preset => preset.baseUrl && preset.baseUrl.replace(/\/+$/, '') === baseUrl,
+  );
+  return match ? match.id : 'custom';
+};
+
 export const useAiTranslation = () => {
   const [storedSettings, setStoredSettings] =
     useMMKVObject<AiTranslationSettings>(AI_TRANSLATION_SETTINGS);
@@ -33,6 +49,7 @@ export const useAiTranslation = () => {
   const settings: AiTranslationSettings = {
     ...defaultAiTranslationSettings,
     ...storedSettings,
+    provider: inferProvider(storedSettings),
   };
 
   const setSettings = useCallback(
@@ -41,6 +58,22 @@ export const useAiTranslation = () => {
         ...defaultAiTranslationSettings,
         ...current,
         ...values,
+      }));
+    },
+    [setStoredSettings],
+  );
+
+  /** Switching provider fills in its endpoint and a sensible default model. */
+  const setProvider = useCallback(
+    (provider: AiProviderId) => {
+      const preset = getProviderPreset(provider);
+      setStoredSettings(current => ({
+        ...defaultAiTranslationSettings,
+        ...current,
+        provider,
+        ...(provider === 'custom' || provider === 'none'
+          ? {}
+          : { baseUrl: preset.baseUrl, model: preset.defaultModel }),
       }));
     },
     [setStoredSettings],
@@ -94,6 +127,7 @@ export const useAiTranslation = () => {
   return {
     settings,
     setSettings,
+    setProvider,
     activeChapterId,
     setActiveChapterId,
     getCachedTranslation,

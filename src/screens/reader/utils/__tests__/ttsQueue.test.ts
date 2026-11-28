@@ -1,4 +1,9 @@
-import { buildTtsQueueFromHtml, normalizeTtsText } from '../ttsQueue';
+import {
+  buildTtsQueueFromHtml,
+  normalizeTtsText,
+  parseCustomBracketPairs,
+  removeBracketedText,
+} from '../ttsQueue';
 
 describe('background TTS queue', () => {
   it('preserves paragraph order without duplicating inline markup', () => {
@@ -42,6 +47,35 @@ describe('background TTS queue', () => {
     expect(buildTtsQueueFromHtml('<p>He laughed (a quiet sound).</p>')).toEqual(
       ['He laughed (a quiet sound).'],
     );
+  });
+
+  it('silences the wider built-in bracket types', () => {
+    expect(
+      removeBracketedText('A «one» B 《two》 C 〈three〉 D （four） E'),
+    ).toBe('A  B  C  D  E');
+  });
+
+  it('parses custom bracket pairs from a plain string', () => {
+    expect(parseCustomBracketPairs('⸨⸩, ^~')).toEqual({
+      '⸨': '⸩',
+      '^': '~',
+    });
+    expect(parseCustomBracketPairs('')).toEqual({});
+    expect(parseCustomBracketPairs(undefined)).toEqual({});
+  });
+
+  it('silences custom bracket pairs on top of the built-ins', () => {
+    expect(
+      buildTtsQueueFromHtml('<p>Keep ⸨drop this⸩ and (this) too.</p>', {
+        silenceBrackets: true,
+        silenceCustomPairs: '⸨⸩',
+      }),
+    ).toEqual(['Keep and too.']);
+    expect(
+      buildTtsQueueFromHtml('<p>Keep ⸨this⸩ text.</p>', {
+        silenceCustomPairs: '⸨⸩',
+      }),
+    ).toEqual(['Keep ⸨this⸩ text.']);
   });
 
   it('applies pronunciation edits per word, case-insensitively', () => {

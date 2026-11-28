@@ -43,6 +43,8 @@ import { TextInput } from 'react-native-paper';
 import useCustomCode from './Hooks/useCustomCode';
 import useTextModifications from './Hooks/useTextModifications';
 import { useAiTranslation } from '@hooks/persisted/useAiTranslation';
+import { translateChapterHtml } from '@services/translation/aiTranslation';
+import { showToast } from '@utils/showToast';
 import { applyTtsTextOptions, buildTtsQueueFromHtml } from '../utils/ttsQueue';
 import { applyTextModifications } from '@utils/customCode';
 import TtsSleepTimerDialog from './TtsSleepTimerDialog';
@@ -299,12 +301,56 @@ const WebViewReader: React.FC<WebViewReaderProps> = ({
 
   // AI translation (LNReDo): when a translated version of this chapter is
   // active, it replaces the original HTML everywhere the reader uses it.
-  const { activeChapterId, getCachedTranslation } = useAiTranslation();
+  // With auto-translate on, cached translations always show, and chapters
+  // without one are translated in the background as soon as they open.
+  const {
+    settings: aiSettings,
+    activeChapterId,
+    getCachedTranslation,
+    saveTranslation,
+  } = useAiTranslation();
+  const cachedTranslation = getCachedTranslation(chapter.id);
   const translatedHtml =
-    activeChapterId === chapter.id
-      ? getCachedTranslation(chapter.id)?.html
+    activeChapterId === chapter.id || aiSettings.autoTranslate
+      ? cachedTranslation?.html
       : undefined;
   const effectiveHtml = translatedHtml ?? html;
+
+  const autoTranslateChapterIdRef = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (
+      !aiSettings.autoTranslate ||
+      cachedTranslation ||
+      !html ||
+      aiSettings.provider === 'none' ||
+      !aiSettings.apiKey.trim() ||
+      autoTranslateChapterIdRef.current === chapter.id
+    ) {
+      return;
+    }
+    autoTranslateChapterIdRef.current = chapter.id;
+    let cancelled = false;
+    translateChapterHtml(html, aiSettings)
+      .then(translated => {
+        if (!cancelled) {
+          saveTranslation(chapter.id, {
+            html: translated,
+            targetLanguage: aiSettings.targetLanguage,
+            model: aiSettings.model,
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          showToast(error instanceof Error ? error.message : String(error));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Runs once per chapter: settings are read at open time on purpose.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chapter.id, html, aiSettings.autoTranslate, cachedTranslation]);
 
   const {
     html: processedHtml,
@@ -391,6 +437,7 @@ const WebViewReader: React.FC<WebViewReaderProps> = ({
         const queue = buildTtsQueueFromHtml(backgroundHtml, {
           pronunciations: settings.tts?.pronunciations,
           silenceBrackets: settings.tts?.silenceBrackets,
+          silenceCustomPairs: settings.tts?.silenceCustomPairs,
         });
         if (queue.length === 0) {
           stopTts();
@@ -980,6 +1027,8 @@ const WebViewReader: React.FC<WebViewReaderProps> = ({
               const ttsTextOptions = {
                 pronunciations: readerSettingsRef.current.tts?.pronunciations,
                 silenceBrackets: readerSettingsRef.current.tts?.silenceBrackets,
+                silenceCustomPairs:
+                  readerSettingsRef.current.tts?.silenceCustomPairs,
               };
               const queue: string[] = [];
               let startIndex = 0;

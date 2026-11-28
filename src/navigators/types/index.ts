@@ -82,6 +82,7 @@ export type SettingsStackParamList = {
   BackupSettings: undefined;
   AppearanceSettings: undefined;
   AdvancedSettings: undefined;
+  AiIntegrationSettings: undefined;
   LibrarySettings: undefined;
   RespositorySettings: { url?: string } | undefined;
   CustomCode: undefined;
@@ -188,6 +189,10 @@ export type BackupSettingsScreenProps = NativeStackScreenProps<
 export type AdvancedSettingsScreenProps = NativeStackScreenProps<
   SettingsStackParamList,
   'AdvancedSettings'
+>;
+export type AiIntegrationSettingsScreenProps = NativeStackScreenProps<
+  SettingsStackParamList,
+  'AiIntegrationSettings'
 >;
 export type LibrarySettingsScreenProps = CompositeScreenProps<
   NativeStackScreenProps<SettingsStackParamList, 'LibrarySettings'>,

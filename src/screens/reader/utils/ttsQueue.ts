@@ -34,31 +34,67 @@ const isReadable = (element: Element) => {
 export interface TtsTextOptions {
   /** Word -> spoken-as replacements, applied case-insensitively per word. */
   pronunciations?: Record<string, string>;
-  /** Skip text inside (), [], {} and 【】brackets instead of reading it. */
+  /** Skip text inside bracket pairs instead of reading it aloud. */
   silenceBrackets?: boolean;
+  /**
+   * Extra bracket pairs to silence, written as opening+closing characters,
+   * e.g. "«» ‹›". They apply while bracket silence is on.
+   */
+  silenceCustomPairs?: string;
 }
 
 const BRACKET_PAIRS: Record<string, string> = {
   '(': ')',
   '[': ']',
   '{': '}',
+  '（': '）',
+  '［': '］',
+  '｛': '｝',
   '【': '】',
   '〔': '〕',
+  '«': '»',
+  '‹': '›',
+  '《': '》',
+  '〈': '〉',
+  '⟨': '⟩',
+  '⟪': '⟫',
+  '⌈': '⌉',
+  '⌊': '⌋',
+  '〘': '〙',
+  '〚': '〛',
+};
+
+/**
+ * Parses a custom-pairs string like "«» ‹›" into an open -> close map.
+ * Separators (spaces, commas, newlines) are ignored; the remaining
+ * characters are read two at a time.
+ */
+export const parseCustomBracketPairs = (
+  input?: string,
+): Record<string, string> => {
+  if (!input) return {};
+  const chars = [...input.replace(/[\s,;]+/g, '')];
+  const pairs: Record<string, string> = {};
+  for (let index = 0; index + 1 < chars.length; index += 2) {
+    pairs[chars[index]] = chars[index + 1];
+  }
+  return pairs;
 };
 
 /** Removes bracketed segments (including nested ones) from TTS text. */
-export const removeBracketedText = (text: string) => {
+export const removeBracketedText = (text: string, customPairs?: string) => {
+  const pairs = { ...BRACKET_PAIRS, ...parseCustomBracketPairs(customPairs) };
   let result = '';
   const openStack: string[] = [];
   for (const char of text) {
     if (openStack.length === 0) {
-      if (char in BRACKET_PAIRS) {
-        openStack.push(BRACKET_PAIRS[char]);
+      if (char in pairs) {
+        openStack.push(pairs[char]);
       } else {
         result += char;
       }
-    } else if (char in BRACKET_PAIRS) {
-      openStack.push(BRACKET_PAIRS[char]);
+    } else if (char in pairs) {
+      openStack.push(pairs[char]);
     } else if (char === openStack[openStack.length - 1]) {
       openStack.pop();
     }
@@ -94,7 +130,7 @@ export const applyTtsTextOptions = (text: string, options?: TtsTextOptions) => {
   if (!options) return text;
   let result = text;
   if (options.silenceBrackets) {
-    result = removeBracketedText(result);
+    result = removeBracketedText(result, options.silenceCustomPairs);
   }
   result = applyPronunciations(result, options.pronunciations);
   return result.replace(/\s+/g, ' ').trim();

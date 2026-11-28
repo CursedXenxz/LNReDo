@@ -17,6 +17,7 @@ import {
 } from '@hooks/persisted';
 import { getString } from '@i18n/translations';
 import { Chip, TextInput } from 'react-native-paper';
+import { parseCustomBracketPairs } from '../../utils/ttsQueue';
 import ReaderSheetPreferenceItem from './ReaderSheetPreferenceItem';
 
 interface VoicePickerModalProps {
@@ -395,6 +396,72 @@ const PronunciationsModal: React.FC<PronunciationsModalProps> = ({
   );
 };
 
+interface CustomBracketsModalProps {
+  visible: boolean;
+  onDismiss: () => void;
+  value: string;
+  onChange: (value: string) => void;
+}
+
+const CustomBracketsModal: React.FC<CustomBracketsModalProps> = ({
+  visible,
+  onDismiss,
+  value,
+  onChange,
+}) => {
+  const theme = useTheme();
+  const [input, setInput] = useState(value);
+
+  useEffect(() => {
+    if (visible) setInput(value);
+  }, [visible, value]);
+
+  const parsed = Object.entries(parseCustomBracketPairs(input));
+
+  return (
+    <Dialog.Root
+      visible={visible}
+      onDismiss={onDismiss}
+      surfaceStyle={styles.modalContent}
+    >
+      <Dialog.Title>Custom Silent Brackets</Dialog.Title>
+      <Dialog.Description>
+        Type bracket pairs as opening+closing characters, e.g. «» or ⸨⸩. Text
+        inside them is skipped while Silence Bracketed Text is on, on top of the
+        built-in pairs: ( ) [ ] {'{ }'} 【 】 〔 〕 « » 《 》 〈 〉 and more.
+      </Dialog.Description>
+      <Dialog.Content>
+        <TextInput
+          label="Bracket pairs"
+          value={input}
+          onChangeText={setInput}
+          mode="outlined"
+          autoCorrect={false}
+          style={styles.pronunciationInput}
+        />
+        <Text style={[styles.noVoicesText, { color: theme.onSurfaceVariant }]}>
+          {parsed.length
+            ? `Will silence: ${parsed
+                .map(([open, close]) => `${open} … ${close}`)
+                .join('   ')}`
+            : 'No pairs yet'}
+        </Text>
+      </Dialog.Content>
+      <Dialog.Actions>
+        <Dialog.Action onPress={onDismiss}>Cancel</Dialog.Action>
+        <Dialog.Action
+          onPress={() => {
+            onChange(input.trim());
+            onDismiss();
+          }}
+        >
+          Save
+        </Dialog.Action>
+      </Dialog.Actions>
+    </Dialog.Root>
+  );
+};
+
 interface TTSTabProps {
   scrollRef?: Ref<ScrollViewInstance>;
 }
@@ -410,6 +477,8 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
   const [engineModalVisible, setEngineModalVisible] = useState(false);
   const [voiceModalVisible, setVoiceModalVisible] = useState(false);
   const [pronunciationsModalVisible, setPronunciationsModalVisible] =
+    useState(false);
+  const [customBracketsModalVisible, setCustomBracketsModalVisible] =
     useState(false);
   const [dragRate, setDragRate] = useState<number>();
   const [dragPitch, setDragPitch] = useState<number>();
@@ -553,7 +622,7 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
               />
 
               <ReaderSheetPreferenceItem
-                description="Don't read text inside ( ), [ ] or { } brackets aloud"
+                description="Don't read text inside brackets aloud — ( ), [ ], { }, 【 】, « », 《 》 and your custom pairs"
                 label="Silence Bracketed Text"
                 value={tts?.silenceBrackets === true}
                 onPress={() =>
@@ -580,6 +649,19 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
                 right="chevron-right"
                 theme={theme}
               />
+
+              <List.Item
+                title="Custom Silent Brackets"
+                description={
+                  Object.keys(parseCustomBracketPairs(tts?.silenceCustomPairs))
+                    .length
+                    ? `Pairs: ${tts?.silenceCustomPairs}`
+                    : 'Add your own bracket pairs to silence'
+                }
+                onPress={() => setCustomBracketsModalVisible(true)}
+                right="chevron-right"
+                theme={theme}
+              />
             </>
           ) : null}
         </View>
@@ -600,6 +682,14 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
         pronunciations={tts?.pronunciations ?? {}}
         onChange={pronunciations =>
           setChapterReaderSettings({ tts: { ...tts, pronunciations } })
+        }
+      />
+      <CustomBracketsModal
+        visible={customBracketsModalVisible}
+        onDismiss={() => setCustomBracketsModalVisible(false)}
+        value={tts?.silenceCustomPairs ?? ''}
+        onChange={silenceCustomPairs =>
+          setChapterReaderSettings({ tts: { ...tts, silenceCustomPairs } })
         }
       />
       <VoicePickerModal

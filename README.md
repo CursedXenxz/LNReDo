@@ -10,9 +10,9 @@
 
 <ul>
   <li><strong>Bangla language support</strong> — Bangla plugins (declared as <code>bn</code>, <code>Bangla</code>, <code>Bengali</code> or বাংলা) work in Browse, and Bangla is available as an app language</li>
-  <li><strong>AI translation</strong> — translate chapters with your own AI API key (any OpenAI-compatible API), from the reader's new Translate tab</li>
+  <li><strong>AI translation</strong> — translate chapters with your own AI API key: pick Gemini, OpenAI, OpenRouter or any custom OpenAI-compatible API in Settings → AI Integration (model list fetched from your provider, one-tap API test, custom translation prompt), then translate from the reader's Translate tab — or flip the translate button in the reader bar to auto-translate every chapter as you read</li>
   <li><strong>TTS pronunciation editing</strong> — teach text-to-speech how to say words, per word</li>
-  <li><strong>TTS bracket silence</strong> — optionally skip text inside ( ), [ ] and { } brackets when listening</li>
+  <li><strong>TTS bracket silence</strong> — optionally skip bracketed text when listening: ( ), [ ], { }, 【 】, « », 《 》, fullwidth pairs and more built in, plus your own custom bracket pairs</li>
 </ul>
 
 ---

@@ -7,6 +7,7 @@ import TrackerSettings from '../screens/settings/SettingsTrackerScreen';
 import ReaderSettings from '../screens/settings/SettingsReaderScreen/SettingsReaderScreen';
 import BackupSettings from '../screens/settings/SettingsBackupScreen';
 import AdvancedSettings from '../screens/settings/SettingsAdvancedScreen';
+import AiIntegrationSettings from '../screens/settings/SettingsAiIntegrationScreen';
 import GeneralSettings from '../screens/settings/SettingsGeneralScreen/SettingsGeneralScreen';
 import TaskQueue from '../screens/more/TaskQueueScreen';
 import Downloads from '../screens/more/DownloadsScreen';
@@ -43,6 +44,10 @@ const SettingsStack = () => {
       <Stack.Screen name="BackupSettings" component={BackupSettings} />
       <Stack.Screen name="AppearanceSettings" component={AppearanceSettings} />
       <Stack.Screen name="AdvancedSettings" component={AdvancedSettings} />
+      <Stack.Screen
+        name="AiIntegrationSettings"
+        component={AiIntegrationSettings}
+      />
       <Stack.Screen
         name="RespositorySettings"
         component={RespositorySettings}
