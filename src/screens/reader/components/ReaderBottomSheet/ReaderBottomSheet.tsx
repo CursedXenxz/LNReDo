@@ -31,6 +31,7 @@ import ReaderTextAlignSelector from './ReaderTextAlignSelector';
 import ReaderValueChange from './ReaderValueChange';
 import ReaderFontPicker from './ReaderFontPicker';
 import TTSTab from './TTSTab';
+import TranslateTab from './TranslateTab';
 import { StringMap } from '@i18n/types';
 
 type TabViewLabelProps = {
@@ -234,6 +235,7 @@ const routes = [
   { key: 'readerTab', title: getString('readerSettings.title') },
   { key: 'generalTab', title: getString('generalSettings') },
   { key: 'ttsTab', title: 'TTS' },
+  { key: 'translateTab', title: 'Translate' },
 ];
 
 const SNAP_POINTS = [360, 600];
@@ -260,6 +262,8 @@ const ReaderBottomSheetV2: React.FC<ReaderBottomSheetV2Props> = ({
           return <ReaderTab scrollRef={scrollRef} />;
         case 'generalTab':
           return <GeneralTab scrollRef={scrollRef} />;
+        case 'translateTab':
+          return <TranslateTab scrollRef={scrollRef} />;
         default:
           return <TTSTab scrollRef={scrollRef} />;
       }

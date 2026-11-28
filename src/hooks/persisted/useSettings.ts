@@ -249,6 +249,10 @@ export interface ChapterReaderSettings {
     pitch?: number;
     autoPageAdvance?: boolean;
     scrollToTop?: boolean;
+    /** Word -> spoken-as replacements applied to TTS text, e.g. { "AI": "A I" }. */
+    pronunciations?: Record<string, string>;
+    /** When true, TTS skips text inside (), [] and {} brackets. */
+    silenceBrackets?: boolean;
   };
   epubLocation: string;
   epubUseAppTheme: boolean;
@@ -372,6 +376,8 @@ export const initialChapterReaderSettings: ChapterReaderSettings = {
     pitch: 1,
     autoPageAdvance: false,
     scrollToTop: true,
+    pronunciations: {},
+    silenceBrackets: false,
   },
   epubLocation: '',
   epubUseAppTheme: false,
@@ -488,6 +494,8 @@ export const useChapterReaderSettings = () => {
         scrollToTop: storedSettings.tts?.scrollToTop ?? true,
         rate: storedSettings.tts?.rate ?? 1,
         pitch: storedSettings.tts?.pitch ?? 1,
+        pronunciations: storedSettings.tts?.pronunciations ?? {},
+        silenceBrackets: storedSettings.tts?.silenceBrackets ?? false,
       },
     }),
     [storedSettings],

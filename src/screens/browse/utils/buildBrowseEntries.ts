@@ -1,7 +1,10 @@
 import { PluginItem } from '@plugins/types';
 import { getString } from '@i18n/translations';
 import { compareStrings } from '@utils/compareStrings';
-import { getLocaleLanguageName } from '@utils/constants/languages';
+import {
+  getLocaleLanguageName,
+  normalizePluginLanguage,
+} from '@utils/constants/languages';
 
 export type SourceEntry =
   | {
@@ -49,8 +52,10 @@ export const buildSourceEntries = ({
   const normalizedSearch = searchText.trim().toLocaleLowerCase();
   const sortedPlugins = [...installedPlugins].sort(
     (firstPlugin, secondPlugin) =>
-      compareStrings(firstPlugin.lang, secondPlugin.lang) ||
-      compareStrings(firstPlugin.name, secondPlugin.name),
+      compareStrings(
+        normalizePluginLanguage(firstPlugin.lang),
+        normalizePluginLanguage(secondPlugin.lang),
+      ) || compareStrings(firstPlugin.name, secondPlugin.name),
   );
   const pinnedIds = new Set(pinnedPluginIds);
 
@@ -148,13 +153,14 @@ export const buildSourceEntries = ({
 
   let previousLanguage: string | undefined;
   remaining.forEach(plugin => {
-    if (plugin.lang !== previousLanguage) {
+    const language = normalizePluginLanguage(plugin.lang);
+    if (language !== previousLanguage) {
       result.push({
-        key: `language-${plugin.lang}`,
+        key: `language-${language}`,
         type: 'header',
-        title: getLocaleLanguageName(plugin.lang),
+        title: getLocaleLanguageName(language),
       });
-      previousLanguage = plugin.lang;
+      previousLanguage = language;
     }
     result.push({
       isPinned: false,
@@ -204,8 +210,10 @@ export const buildPluginEntries = ({
   );
   const available = [...availablePlugins].sort(
     (first, second) =>
-      compareStrings(first.lang, second.lang) ||
-      compareStrings(first.name, second.name),
+      compareStrings(
+        normalizePluginLanguage(first.lang),
+        normalizePluginLanguage(second.lang),
+      ) || compareStrings(first.name, second.name),
   );
 
   if (normalizedSearch) {
@@ -284,13 +292,14 @@ export const buildPluginEntries = ({
 
   let previousLanguage: string | undefined;
   available.forEach(plugin => {
-    if (plugin.lang !== previousLanguage) {
+    const language = normalizePluginLanguage(plugin.lang);
+    if (language !== previousLanguage) {
       result.push({
-        key: `available-language-${plugin.lang}`,
-        title: getLocaleLanguageName(plugin.lang),
+        key: `available-language-${language}`,
+        title: getLocaleLanguageName(language),
         type: 'header',
       });
-      previousLanguage = plugin.lang;
+      previousLanguage = language;
     }
     result.push({
       key: `available-${plugin.id}`,

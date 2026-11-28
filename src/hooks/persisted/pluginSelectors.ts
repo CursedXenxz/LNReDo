@@ -1,5 +1,6 @@
 import type { PluginItem } from '@plugins/types';
 import { newer } from '@utils/compareVersion';
+import { normalizePluginLanguage } from '@utils/constants/languages';
 
 export const getLastUsedPluginId = (storedValue: unknown) => {
   if (typeof storedValue === 'string') return storedValue;
@@ -19,9 +20,13 @@ export const filterInstalledPlugins = (
   installedPlugins: readonly PluginItem[],
   languagesFilter: readonly string[],
 ) => {
-  const enabledLanguages = new Set(languagesFilter);
+  const enabledLanguages = new Set(
+    languagesFilter.map(normalizePluginLanguage),
+  );
 
-  return installedPlugins.filter(plugin => enabledLanguages.has(plugin.lang));
+  return installedPlugins.filter(plugin =>
+    enabledLanguages.has(normalizePluginLanguage(plugin.lang)),
+  );
 };
 
 export const filterAvailablePlugins = (
@@ -29,12 +34,15 @@ export const filterAvailablePlugins = (
   installedPlugins: readonly PluginItem[],
   languagesFilter: readonly string[],
 ) => {
-  const enabledLanguages = new Set(languagesFilter);
+  const enabledLanguages = new Set(
+    languagesFilter.map(normalizePluginLanguage),
+  );
   const installedPluginIds = new Set(installedPlugins.map(plugin => plugin.id));
 
   return availablePlugins.filter(
     plugin =>
-      enabledLanguages.has(plugin.lang) && !installedPluginIds.has(plugin.id),
+      enabledLanguages.has(normalizePluginLanguage(plugin.lang)) &&
+      !installedPluginIds.has(plugin.id),
   );
 };
 

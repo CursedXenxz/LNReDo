@@ -16,7 +16,7 @@ import {
   useChapterReaderSettings,
 } from '@hooks/persisted';
 import { getString } from '@i18n/translations';
-import { Chip } from 'react-native-paper';
+import { Chip, TextInput } from 'react-native-paper';
 import ReaderSheetPreferenceItem from './ReaderSheetPreferenceItem';
 
 interface VoicePickerModalProps {
@@ -295,6 +295,106 @@ const EnginePickerModal: React.FC<EnginePickerModalProps> = ({
   );
 };
 
+interface PronunciationsModalProps {
+  visible: boolean;
+  onDismiss: () => void;
+  pronunciations: Record<string, string>;
+  onChange: (pronunciations: Record<string, string>) => void;
+}
+
+const PronunciationsModal: React.FC<PronunciationsModalProps> = ({
+  visible,
+  onDismiss,
+  pronunciations,
+  onChange,
+}) => {
+  const theme = useTheme();
+  const [word, setWord] = useState('');
+  const [spoken, setSpoken] = useState('');
+  const entries = Object.entries(pronunciations).sort(([a], [b]) =>
+    a.localeCompare(b),
+  );
+
+  const handleAdd = () => {
+    const trimmedWord = word.trim();
+    const trimmedSpoken = spoken.trim();
+    if (!trimmedWord || !trimmedSpoken) return;
+    onChange({ ...pronunciations, [trimmedWord]: trimmedSpoken });
+    setWord('');
+    setSpoken('');
+  };
+
+  const handleRemove = (key: string) => {
+    const next = { ...pronunciations };
+    delete next[key];
+    onChange(next);
+  };
+
+  return (
+    <Dialog.Root
+      visible={visible}
+      onDismiss={onDismiss}
+      surfaceStyle={styles.modalContent}
+    >
+      <Dialog.Title>Pronunciations</Dialog.Title>
+      <Dialog.Description>
+        Words TTS should say differently, e.g. a character name written one way
+        and spoken another.
+      </Dialog.Description>
+      <Dialog.Content>
+        <TextInput
+          label="Word in the text"
+          value={word}
+          onChangeText={setWord}
+          mode="outlined"
+          style={styles.pronunciationInput}
+        />
+        <TextInput
+          label="Say it as"
+          value={spoken}
+          onChangeText={setSpoken}
+          mode="outlined"
+          style={styles.pronunciationInput}
+        />
+        <Dialog.Action onPress={handleAdd}>Add</Dialog.Action>
+      </Dialog.Content>
+      <Dialog.ScrollArea>
+        <ScrollView style={styles.voiceList}>
+          {entries.length === 0 ? (
+            <Text
+              style={[styles.noVoicesText, { color: theme.onSurfaceVariant }]}
+            >
+              No pronunciation edits yet
+            </Text>
+          ) : (
+            entries.map(([key, value]) => (
+              <Pressable
+                key={key}
+                style={styles.voiceItem}
+                onPress={() => handleRemove(key)}
+              >
+                <View style={styles.voiceItemContent}>
+                  <Text
+                    style={[styles.voiceItemText, { color: theme.onSurface }]}
+                  >
+                    {key} → {value}
+                  </Text>
+                </View>
+                <Text style={[styles.checkIcon, { color: theme.error }]}>
+                  ✕
+                </Text>
+              </Pressable>
+            ))
+          )}
+        </ScrollView>
+      </Dialog.ScrollArea>
+      <Dialog.Actions>
+        <Dialog.Action onPress={onDismiss}>Done</Dialog.Action>
+      </Dialog.Actions>
+    </Dialog.Root>
+  );
+};
+
 interface TTSTabProps {
   scrollRef?: Ref<ScrollViewInstance>;
 }
@@ -309,6 +409,8 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
   const [voices, setVoices] = useState<TtsVoice[]>([]);
   const [engineModalVisible, setEngineModalVisible] = useState(false);
   const [voiceModalVisible, setVoiceModalVisible] = useState(false);
+  const [pronunciationsModalVisible, setPronunciationsModalVisible] =
+    useState(false);
   const [dragRate, setDragRate] = useState<number>();
   const [dragPitch, setDragPitch] = useState<number>();
 
@@ -449,6 +551,35 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
                 }
                 theme={theme}
               />
+
+              <ReaderSheetPreferenceItem
+                description="Don't read text inside ( ), [ ] or { } brackets aloud"
+                label="Silence Bracketed Text"
+                value={tts?.silenceBrackets === true}
+                onPress={() =>
+                  setChapterReaderSettings({
+                    tts: {
+                      ...tts,
+                      silenceBrackets: !(tts?.silenceBrackets === true),
+                    },
+                  })
+                }
+                theme={theme}
+              />
+
+              <List.Item
+                title="Pronunciations"
+                description={
+                  Object.keys(tts?.pronunciations ?? {}).length
+                    ? `${
+                        Object.keys(tts?.pronunciations ?? {}).length
+                      } word(s) edited`
+                    : 'No words edited'
+                }
+                onPress={() => setPronunciationsModalVisible(true)}
+                right="chevron-right"
+                theme={theme}
+              />
             </>
           ) : null}
         </View>
@@ -462,6 +593,14 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
         engines={engines}
         onSelect={handleEngineSelect}
         currentEngine={tts?.engine}
+      />
+      <PronunciationsModal
+        visible={pronunciationsModalVisible}
+        onDismiss={() => setPronunciationsModalVisible(false)}
+        pronunciations={tts?.pronunciations ?? {}}
+        onChange={pronunciations =>
+          setChapterReaderSettings({ tts: { ...tts, pronunciations } })
+        }
       />
       <VoicePickerModal
         visible={voiceModalVisible}
@@ -499,6 +638,9 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     maxHeight: '80%',
+  },
+  pronunciationInput: {
+    marginBottom: 8,
   },
   languageFilterContainer: {
     marginBottom: 16,

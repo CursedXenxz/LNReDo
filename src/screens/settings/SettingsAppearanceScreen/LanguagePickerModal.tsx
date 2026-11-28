@@ -24,6 +24,7 @@ const languages: LanguageOption[] = [
   { locale: 'af', nativeName: 'Afrikaans', englishName: 'Afrikaans' },
   { locale: 'ar', nativeName: 'العربية', englishName: 'Arabic' },
   { locale: 'as', nativeName: 'অসমীয়া', englishName: 'Assamese' },
+  { locale: 'bn', nativeName: 'বাংলা', englishName: 'Bangla' },
   { locale: 'ca', nativeName: 'Català', englishName: 'Catalan' },
   { locale: 'cs', nativeName: 'Čeština', englishName: 'Czech' },
   { locale: 'da', nativeName: 'Dansk', englishName: 'Danish' },

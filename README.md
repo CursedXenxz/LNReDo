@@ -1,10 +1,23 @@
 <p align="center">
-  <a href="https://lnreader.app">
-    <img src="./.github/readme-images/icon_new.png" align="center" width="128" />
-  </a>
+  <img src="./.github/readme-images/icon_new.png" align="center" width="128" />
 </p>
 
-<h1 align="center">LNReader</h1>
+<h1 align="center">LNReDo</h1>
+
+<p align="center">
+  <strong>LNReDo</strong> is a fork of <a href="https://github.com/LNReader/lnreader">LNReader</a> with a red identity and extra features:
+</p>
+
+<ul>
+  <li><strong>Bangla language support</strong> — Bangla plugins (declared as <code>bn</code>, <code>Bangla</code>, <code>Bengali</code> or বাংলা) work in Browse, and Bangla is available as an app language</li>
+  <li><strong>AI translation</strong> — translate chapters with your own AI API key (any OpenAI-compatible API), from the reader's new Translate tab</li>
+  <li><strong>TTS pronunciation editing</strong> — teach text-to-speech how to say words, per word</li>
+  <li><strong>TTS bracket silence</strong> — optionally skip text inside ( ), [ ] and { } brackets when listening</li>
+</ul>
+
+---
+
+<h1 align="center">LNReader (upstream)</h1>
 
 <p align="center">
   LNReader is a free and open source light novel reader for Android, inspired by Tachiyomi.

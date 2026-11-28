@@ -11,6 +11,7 @@ import calendar from 'dayjs/plugin/calendar';
 import duration from 'dayjs/plugin/duration';
 
 import 'dayjs/locale/ar';
+import 'dayjs/locale/bn';
 import 'dayjs/locale/ca';
 import 'dayjs/locale/cs';
 import 'dayjs/locale/da';
@@ -44,6 +45,7 @@ import 'dayjs/locale/zh-tw';
 import af from './languages/af_ZA/strings.json';
 import ar from './languages/ar_SA/strings.json';
 import as from './languages/as_IN/strings.json';
+import bn from './languages/bn_BD/strings.json';
 import ca from './languages/ca_ES/strings.json';
 import cs from './languages/cs_CZ/strings.json';
 import da from './languages/da_DK/strings.json';
@@ -90,6 +92,7 @@ const i18n = new I18n({
   af,
   ar,
   as,
+  bn,
   ca,
   cs,
   da,

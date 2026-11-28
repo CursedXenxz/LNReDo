@@ -42,7 +42,8 @@ import { Dialog } from '@components/Dialog';
 import { TextInput } from 'react-native-paper';
 import useCustomCode from './Hooks/useCustomCode';
 import useTextModifications from './Hooks/useTextModifications';
-import { buildTtsQueueFromHtml } from '../utils/ttsQueue';
+import { useAiTranslation } from '@hooks/persisted/useAiTranslation';
+import { applyTtsTextOptions, buildTtsQueueFromHtml } from '../utils/ttsQueue';
 import { applyTextModifications } from '@utils/customCode';
 import TtsSleepTimerDialog from './TtsSleepTimerDialog';
 import {
@@ -296,6 +297,15 @@ const WebViewReader: React.FC<WebViewReaderProps> = ({
 
   const { customJS, customCSS } = useCustomCode(chapterReaderSettings);
 
+  // AI translation (LNReDo): when a translated version of this chapter is
+  // active, it replaces the original HTML everywhere the reader uses it.
+  const { activeChapterId, getCachedTranslation } = useAiTranslation();
+  const translatedHtml =
+    activeChapterId === chapter.id
+      ? getCachedTranslation(chapter.id)?.html
+      : undefined;
+  const effectiveHtml = translatedHtml ?? html;
+
   const {
     html: processedHtml,
     pendingTextAction,
@@ -304,7 +314,7 @@ const WebViewReader: React.FC<WebViewReaderProps> = ({
     confirmTextAction,
     dismissTextAction,
     eventTextAction,
-  } = useTextModifications(html, webViewRef);
+  } = useTextModifications(effectiveHtml, webViewRef);
   const isRemovingText = pendingTextAction?.type === 'remove';
 
   const [readerSettings, setReaderSettings] = useState(
@@ -378,7 +388,10 @@ const WebViewReader: React.FC<WebViewReaderProps> = ({
           settings.removeText,
           settings.replaceText,
         );
-        const queue = buildTtsQueueFromHtml(backgroundHtml);
+        const queue = buildTtsQueueFromHtml(backgroundHtml, {
+          pronunciations: settings.tts?.pronunciations,
+          silenceBrackets: settings.tts?.silenceBrackets,
+        });
         if (queue.length === 0) {
           stopTts();
           return;
@@ -952,16 +965,30 @@ const WebViewReader: React.FC<WebViewReaderProps> = ({
               const payload = event.data as
                 | { queue?: unknown; startIndex?: unknown }
                 | undefined;
-              const queue = Array.isArray(payload?.queue)
+              const rawQueue = Array.isArray(payload?.queue)
                 ? payload?.queue.filter(
                     (item): item is string =>
                       typeof item === 'string' && item.trim().length > 0,
                   )
                 : [];
-              const startIndex =
+              const requestedStartIndex =
                 typeof payload?.startIndex === 'number'
                   ? payload.startIndex
                   : 0;
+              // Pronunciation edits and bracket silence run on the RN side
+              // so the WebView queue and chapter-transition queue agree.
+              const ttsTextOptions = {
+                pronunciations: readerSettingsRef.current.tts?.pronunciations,
+                silenceBrackets: readerSettingsRef.current.tts?.silenceBrackets,
+              };
+              const queue: string[] = [];
+              let startIndex = 0;
+              rawQueue.forEach((item, index) => {
+                const transformed = applyTtsTextOptions(item, ttsTextOptions);
+                if (!transformed) return;
+                if (index < requestedStartIndex) startIndex += 1;
+                queue.push(transformed);
+              });
               void loadAndPlay(
                 queue,
                 startIndex,

@@ -31,4 +31,24 @@ describe('background TTS queue', () => {
       buildTtsQueueFromHtml('<p>Hello<br>world</p><p>One<br><br>more line</p>'),
     ).toEqual(['Hello world', 'One more line']);
   });
+
+  it('silences bracketed text when the option is on', () => {
+    expect(
+      buildTtsQueueFromHtml(
+        '<p>He laughed (a quiet sound) and [notes] left.</p><p>(Only this)</p>',
+        { silenceBrackets: true },
+      ),
+    ).toEqual(['He laughed and left.']);
+    expect(buildTtsQueueFromHtml('<p>He laughed (a quiet sound).</p>')).toEqual(
+      ['He laughed (a quiet sound).'],
+    );
+  });
+
+  it('applies pronunciation edits per word, case-insensitively', () => {
+    expect(
+      buildTtsQueueFromHtml('<p>Xiao Yan smiled. XIAO nodded.</p>', {
+        pronunciations: { Xiao: 'Shiao', Yan: 'Yen' },
+      }),
+    ).toEqual(['Shiao Yen smiled. Shiao nodded.']);
+  });
 });
