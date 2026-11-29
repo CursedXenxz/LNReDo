@@ -3,10 +3,10 @@ import {
   Pressable,
   StyleProp,
   StyleSheet,
+  Switch as RNSwitch,
   View,
   ViewStyle,
 } from 'react-native';
-import { Host, Switch as NativeSwitch } from '@expo/ui/jetpack-compose';
 import { useTheme } from '@hooks/persisted';
 
 interface SwitchProps {
@@ -37,26 +37,21 @@ const Switch = ({
       style={containerStyle}
       onPress={onValueChange}
     >
-      {/* Display-only: the Pressable owns touch and accessibility so callers
-          keep a single press handler and the switch never toggles on its own. */}
+      {/* Display-only: the built-in switch renders the state but never
+          handles touches itself, so the Pressable stays the single owner
+          of the tap. The previous Compose-backed switch swallowed taps
+          on real devices, so the press handler never fired. */}
       <View
         importantForAccessibility="no-hide-descendants"
         pointerEvents="none"
         style={[styles.track, style]}
       >
-        <Host matchContents>
-          <NativeSwitch
-            value={value}
-            colors={{
-              checkedThumbColor: theme.onPrimary,
-              checkedTrackColor: theme.primary,
-              checkedBorderColor: theme.primary,
-              uncheckedThumbColor: theme.outline,
-              uncheckedTrackColor: theme.surfaceVariant,
-              uncheckedBorderColor: theme.outline,
-            }}
-          />
-        </Host>
+        <RNSwitch
+          value={value}
+          trackColor={{ false: theme.surfaceVariant, true: theme.primary }}
+          thumbColor={value ? theme.onPrimary : theme.outline}
+          ios_backgroundColor={theme.surfaceVariant}
+        />
       </View>
     </Pressable>
   );
@@ -65,7 +60,7 @@ const Switch = ({
 export default React.memo(Switch);
 
 const styles = StyleSheet.create({
-  // Reserve the MD3 switch footprint so rows don't jump before Compose measures.
+  // Reserve the MD3 switch footprint so rows don't jump before it measures.
   track: {
     alignItems: 'center',
     height: 32,
