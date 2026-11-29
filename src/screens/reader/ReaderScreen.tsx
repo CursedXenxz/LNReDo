@@ -174,10 +174,27 @@ export const ChapterContent = ({
     setReaderSheetMounted(true);
   }, [readerSheetMounted]);
 
+  /** The bottom sheet registers a tab opener once it mounts. */
+  const sheetTabOpenerRef = useRef<((tabKey: string) => void) | null>(null);
+  const pendingSheetTabRef = useRef<string | null>(null);
+
+  const openTtsSettings = useCallback(() => {
+    pendingSheetTabRef.current = 'ttsTab';
+    openReaderSheet();
+    if (sheetTabOpenerRef.current) {
+      sheetTabOpenerRef.current('ttsTab');
+      pendingSheetTabRef.current = null;
+    }
+  }, [openReaderSheet]);
+
   useEffect(() => {
     if (readerSheetMounted && pendingSheetPresentRef.current) {
       pendingSheetPresentRef.current = false;
       readerSheetRef.current?.present();
+      if (pendingSheetTabRef.current && sheetTabOpenerRef.current) {
+        sheetTabOpenerRef.current(pendingSheetTabRef.current);
+        pendingSheetTabRef.current = null;
+      }
     }
   }, [readerSheetMounted]);
 
@@ -306,11 +323,15 @@ export const ChapterContent = ({
           onPress={handleReaderPress}
           onTouchStart={handleReaderTouchStart}
           onSearchResult={setSearchResult}
+          onOpenTtsSettings={openTtsSettings}
           searchTextRef={searchTextRef}
         />
       )}
       {readerSheetMounted ? (
-        <ReaderBottomSheetV2 bottomSheetRef={readerSheetRef} />
+        <ReaderBottomSheetV2
+          bottomSheetRef={readerSheetRef}
+          tabOpenerRef={sheetTabOpenerRef}
+        />
       ) : null}
       {!hidden ? (
         <>

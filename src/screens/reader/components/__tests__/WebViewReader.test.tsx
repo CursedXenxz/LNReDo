@@ -209,6 +209,7 @@ const ui = () => (
     searchVisibleRef={mockSearchVisible}
     onPress={jest.fn()}
     onSearchResult={jest.fn()}
+    onOpenTtsSettings={jest.fn()}
     searchTextRef={{ current: '' }}
   />
 );

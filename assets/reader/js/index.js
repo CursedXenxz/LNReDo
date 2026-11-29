@@ -431,12 +431,19 @@ const TTSController = () => {
     );
     collapseButtonElement.innerHTML = collapsed.val
       ? textToSpeechIcon
-      : minimizeIcon;
+      : chevronDownIcon;
     requestAnimationFrame(clampControllerToViewport);
   };
 
+  let dragActive = false;
+
   const startDrag = e => {
+    // Taps on header buttons (sleep timer, engine pill) are not drags.
+    if (e.target.closest('button')) {
+      return;
+    }
     stopEvent(e);
+    dragActive = true;
     controllerElement ??= document.getElementById('TTS-Controller');
     const touch = e.changedTouches[0];
     const bounds = controllerElement.getBoundingClientRect();
@@ -448,6 +455,9 @@ const TTSController = () => {
   };
 
   const moveDrag = e => {
+    if (!dragActive) {
+      return;
+    }
     stopEvent(e);
     const touch = e.changedTouches[0];
 
@@ -468,6 +478,10 @@ const TTSController = () => {
   };
 
   const endDrag = e => {
+    if (!dragActive) {
+      return;
+    }
+    dragActive = false;
     stopEvent(e);
     controllerElement.classList.remove('active');
     controllerElement.style.transition = '';
@@ -568,34 +582,41 @@ const TTSController = () => {
     onclick: toggleCollapsed,
   });
 
-  return div(
+  const engineLabel = () =>
+    reader.readerSettings.val.tts?.engine?.label ??
+    reader.readerSettings.val.tts?.voice?.label ??
+    reader.readerSettings.val.tts?.voice?.name ??
+    'Device';
+
+  const headerElement = div(
     {
-      id: 'TTS-Controller',
-      class: () =>
-        [
-          reader.generalSettings.val.TTSEnable ? '' : 'hidden',
-          collapsed.val ? 'collapsed' : '',
-        ]
-          .filter(Boolean)
-          .join(' '),
-      style: () =>
-        reader.generalSettings.val.TTSEnable
-          ? 'pointer-events: auto;'
-          : 'pointer-events: none; display: none !important; opacity: 0; transition: none;',
-      onclick: e => e.stopPropagation(),
-    },
-    button({
-      type: 'button',
-      class: 'tts-drag-handle',
-      'aria-label': 'Move text-to-speech controls',
-      innerHTML: dragHandleIcon,
+      class: 'tts-header',
       ontouchstart: startDrag,
       ontouchmove: moveDrag,
       ontouchend: endDrag,
       ontouchcancel: endDrag,
-      onclick: stopEvent,
+    },
+    span({
+      id: 'TTS-StatusDot',
+      class: 'tts-status-dot stopped',
+      'aria-hidden': 'true',
     }),
-    collapseButtonElement,
+    span({ id: 'TTS-StatusText', class: 'tts-status-text' }, 'Stopped'),
+    span({ id: 'TTS-Progress', 'aria-hidden': 'true' }),
+    span({ id: 'TTS-TimerStatus', 'aria-hidden': 'true' }),
+    button({
+      id: 'TTS-SleepTimer',
+      type: 'button',
+      class: 'tts-header-button tts-sleep-timer',
+      'aria-label': 'Set sleep timer',
+      innerHTML: sleepTimerIcon,
+      onclick: runCommand(() => reader.post({ type: 'tts-sleep-timer' })),
+    }),
+    span({ id: 'TTS-EnginePill', class: 'tts-engine-pill' }, engineLabel),
+  );
+
+  const controlsElement = div(
+    { class: 'tts-controls' },
     button({
       type: 'button',
       class: 'tts-control-button',
@@ -621,21 +642,49 @@ const TTSController = () => {
     }),
     button({
       type: 'button',
+      class: 'tts-control-button tts-stop',
+      'aria-label': 'Stop text-to-speech',
+      innerHTML: stopIcon,
+      onclick: runCommand(() => tts.stop()),
+    }),
+    button({
+      type: 'button',
       class: 'tts-control-button',
       'aria-label': 'Next paragraph',
       innerHTML: nextParagraphIcon,
       onclick: runCommand(() => tts.next()),
     }),
     button({
-      id: 'TTS-SleepTimer',
       type: 'button',
-      class: 'tts-control-button tts-sleep-timer',
-      'aria-label': 'Set sleep timer',
-      innerHTML: sleepTimerIcon,
-      onclick: runCommand(() => reader.post({ type: 'tts-sleep-timer' })),
+      class: 'tts-control-button',
+      'aria-label': 'Text-to-speech settings',
+      innerHTML: settingsIcon,
+      onclick: e => {
+        e.stopPropagation();
+        reader.post({ type: 'tts-settings' });
+      },
     }),
-    span({ id: 'TTS-TimerStatus', 'aria-hidden': 'true' }),
-    span({ id: 'TTS-Progress', 'aria-hidden': 'true' }),
+  );
+
+  return div(
+    {
+      id: 'TTS-Controller',
+      class: () =>
+        [
+          reader.generalSettings.val.TTSEnable ? '' : 'hidden',
+          collapsed.val ? 'collapsed' : '',
+        ]
+          .filter(Boolean)
+          .join(' '),
+      style: () =>
+        reader.generalSettings.val.TTSEnable
+          ? 'pointer-events: auto;'
+          : 'pointer-events: none; display: none !important; opacity: 0; transition: none;',
+      onclick: e => e.stopPropagation(),
+    },
+    headerElement,
+    controlsElement,
+    collapseButtonElement,
   );
 };
 

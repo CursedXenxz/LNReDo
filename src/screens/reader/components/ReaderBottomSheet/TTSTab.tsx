@@ -7,7 +7,13 @@ import {
   ScrollView,
   type ScrollViewInstance,
 } from 'react-native';
-import { Dialog, List, Slider } from '@components';
+import {
+  Dialog,
+  List,
+  SegmentedControl,
+  SegmentedControlOption,
+  Slider,
+} from '@components';
 import { getLocales } from 'expo-localization';
 import { Tts, TtsEngine, TtsVoice } from '@modules/nitro-tts';
 import {
@@ -17,8 +23,18 @@ import {
 } from '@hooks/persisted';
 import { getString } from '@i18n/translations';
 import { Chip, TextInput } from 'react-native-paper';
+import MaterialCommunityIcons from '@react-native-vector-icons/material-design-icons';
 import { parseCustomBracketPairs } from '../../utils/ttsQueue';
+import { useChapterContext } from '../../ChapterContext';
 import ReaderSheetPreferenceItem from './ReaderSheetPreferenceItem';
+
+const languageDisplayName = (code: string): string => {
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code;
+  } catch {
+    return code.toUpperCase();
+  }
+};
 
 interface VoicePickerModalProps {
   visible: boolean;
@@ -26,6 +42,8 @@ interface VoicePickerModalProps {
   voices: TtsVoice[];
   onSelect: (voice?: TtsVoice) => void;
   currentVoice?: TtsVoice;
+  /** When set, the list is locked to this language and the chips hide. */
+  languageFilter?: string;
 }
 
 const VoicePickerModal: React.FC<VoicePickerModalProps> = ({
@@ -34,6 +52,7 @@ const VoicePickerModal: React.FC<VoicePickerModalProps> = ({
   voices,
   onSelect,
   currentVoice,
+  languageFilter,
 }) => {
   const theme = useTheme();
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
@@ -59,6 +78,11 @@ const VoicePickerModal: React.FC<VoicePickerModalProps> = ({
 
   // Filter voices by selected languages
   const filteredVoices = useMemo(() => {
+    if (languageFilter) {
+      return voices.filter(
+        voice => voice.language?.split('-')[0] === languageFilter,
+      );
+    }
     if (selectedLanguages.length === 0) {
       // Show system language voices by default
       return voices.filter(voice => {
@@ -71,7 +95,7 @@ const VoicePickerModal: React.FC<VoicePickerModalProps> = ({
       const lang = voice.language?.split('-')[0];
       return lang && selectedLanguages.includes(lang);
     });
-  }, [voices, selectedLanguages, systemLocale]);
+  }, [voices, selectedLanguages, systemLocale, languageFilter]);
 
   const toggleLanguage = (lang: string) => {
     setSelectedLanguages(prev => {
@@ -96,43 +120,47 @@ const VoicePickerModal: React.FC<VoicePickerModalProps> = ({
     >
       <Dialog.Title>Select Voice</Dialog.Title>
       <Dialog.Content>
-        <View style={styles.languageFilterContainer}>
-          <Text style={[styles.filterLabel, { color: theme.onSurfaceVariant }]}>
-            Filter by language:
-          </Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.languageChipsScroll}
-          >
-            {availableLanguages.map(lang => {
-              const isSelected = selectedLanguages.includes(lang);
-              const isSystemLang = lang === systemLocale;
-              const showingSystemOnly = selectedLanguages.length === 0;
-              const isActive =
-                isSelected || (showingSystemOnly && isSystemLang);
+        {languageFilter ? null : (
+          <View style={styles.languageFilterContainer}>
+            <Text
+              style={[styles.filterLabel, { color: theme.onSurfaceVariant }]}
+            >
+              Filter by language:
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.languageChipsScroll}
+            >
+              {availableLanguages.map(lang => {
+                const isSelected = selectedLanguages.includes(lang);
+                const isSystemLang = lang === systemLocale;
+                const showingSystemOnly = selectedLanguages.length === 0;
+                const isActive =
+                  isSelected || (showingSystemOnly && isSystemLang);
 
-              return (
-                <Chip
-                  key={lang}
-                  selected={isActive}
-                  onPress={() => toggleLanguage(lang)}
-                  style={[
-                    styles.languageChip,
-                    isActive && { backgroundColor: theme.primary },
-                  ]}
-                  textStyle={[
-                    styles.languageChipText,
-                    { color: isActive ? theme.onPrimary : theme.onSurface },
-                  ]}
-                >
-                  {lang.toUpperCase()}
-                  {isSystemLang && ' (System)'}
-                </Chip>
-              );
-            })}
-          </ScrollView>
-        </View>
+                return (
+                  <Chip
+                    key={lang}
+                    selected={isActive}
+                    onPress={() => toggleLanguage(lang)}
+                    style={[
+                      styles.languageChip,
+                      isActive && { backgroundColor: theme.primary },
+                    ]}
+                    textStyle={[
+                      styles.languageChipText,
+                      { color: isActive ? theme.onPrimary : theme.onSurface },
+                    ]}
+                  >
+                    {lang.toUpperCase()}
+                    {isSystemLang && ' (System)'}
+                  </Chip>
+                );
+              })}
+            </ScrollView>
+          </View>
+        )}
       </Dialog.Content>
       <Dialog.ScrollArea>
         <ScrollView style={styles.voiceList}>
@@ -281,6 +309,137 @@ const EnginePickerModal: React.FC<EnginePickerModalProps> = ({
                 </Text>
               </View>
               {currentEngine?.name === engine.name ? (
+                <Text style={[styles.checkIcon, { color: theme.primary }]}>
+                  ✓
+                </Text>
+              ) : null}
+            </Pressable>
+          ))}
+        </ScrollView>
+      </Dialog.ScrollArea>
+      <Dialog.Actions>
+        <Dialog.Action onPress={onDismiss}>Cancel</Dialog.Action>
+      </Dialog.Actions>
+    </Dialog.Root>
+  );
+};
+
+interface LanguagePickerModalProps {
+  visible: boolean;
+  onDismiss: () => void;
+  languages: string[];
+  onSelect: (language?: string) => void;
+  currentLanguage?: string;
+}
+
+const LanguagePickerModal: React.FC<LanguagePickerModalProps> = ({
+  visible,
+  onDismiss,
+  languages,
+  onSelect,
+  currentLanguage,
+}) => {
+  const theme = useTheme();
+
+  const renderRow = (
+    key: string,
+    label: string,
+    language: string | undefined,
+  ) => (
+    <Pressable
+      key={key}
+      style={[
+        styles.voiceItem,
+        currentLanguage === language && {
+          backgroundColor: theme.surfaceVariant,
+        },
+      ]}
+      onPress={() => {
+        onSelect(language);
+        onDismiss();
+      }}
+    >
+      <View style={styles.voiceItemContent}>
+        <Text style={[styles.voiceItemText, { color: theme.onSurface }]}>
+          {label}
+        </Text>
+      </View>
+      {currentLanguage === language ? (
+        <Text style={[styles.checkIcon, { color: theme.primary }]}>✓</Text>
+      ) : null}
+    </Pressable>
+  );
+
+  return (
+    <Dialog.Root
+      visible={visible}
+      onDismiss={onDismiss}
+      surfaceStyle={styles.modalContent}
+    >
+      <Dialog.Title>Select Language</Dialog.Title>
+      <Dialog.ScrollArea>
+        <ScrollView style={styles.voiceList}>
+          {renderRow('all', 'All languages', undefined)}
+          {languages.map(language =>
+            renderRow(language, languageDisplayName(language), language),
+          )}
+        </ScrollView>
+      </Dialog.ScrollArea>
+      <Dialog.Actions>
+        <Dialog.Action onPress={onDismiss}>Cancel</Dialog.Action>
+      </Dialog.Actions>
+    </Dialog.Root>
+  );
+};
+
+const SPEED_PRESETS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
+
+interface SpeedPickerModalProps {
+  visible: boolean;
+  onDismiss: () => void;
+  onSelect: (rate: number) => void;
+  currentRate: number;
+}
+
+const SpeedPickerModal: React.FC<SpeedPickerModalProps> = ({
+  visible,
+  onDismiss,
+  onSelect,
+  currentRate,
+}) => {
+  const theme = useTheme();
+
+  return (
+    <Dialog.Root
+      visible={visible}
+      onDismiss={onDismiss}
+      surfaceStyle={styles.modalContent}
+    >
+      <Dialog.Title>Select Speed</Dialog.Title>
+      <Dialog.ScrollArea>
+        <ScrollView style={styles.voiceList}>
+          {SPEED_PRESETS.map(rate => (
+            <Pressable
+              key={rate}
+              style={[
+                styles.voiceItem,
+                currentRate === rate && {
+                  backgroundColor: theme.surfaceVariant,
+                },
+              ]}
+              onPress={() => {
+                onSelect(rate);
+                onDismiss();
+              }}
+            >
+              <View style={styles.voiceItemContent}>
+                <Text
+                  style={[styles.voiceItemText, { color: theme.onSurface }]}
+                >
+                  {rate}x
+                </Text>
+              </View>
+              {currentRate === rate ? (
                 <Text style={[styles.checkIcon, { color: theme.primary }]}>
                   ✓
                 </Text>
@@ -476,12 +635,19 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
   const [voices, setVoices] = useState<TtsVoice[]>([]);
   const [engineModalVisible, setEngineModalVisible] = useState(false);
   const [voiceModalVisible, setVoiceModalVisible] = useState(false);
+  const [languageModalVisible, setLanguageModalVisible] = useState(false);
+  const [speedModalVisible, setSpeedModalVisible] = useState(false);
   const [pronunciationsModalVisible, setPronunciationsModalVisible] =
     useState(false);
   const [customBracketsModalVisible, setCustomBracketsModalVisible] =
     useState(false);
-  const [dragRate, setDragRate] = useState<number>();
   const [dragPitch, setDragPitch] = useState<number>();
+  // undefined = follow the selected voice, null = all languages.
+  const [voiceLanguage, setVoiceLanguage] = useState<string | null>();
+  const [playbackStatus, setPlaybackStatus] = useState<
+    'Ready' | 'Playing' | 'Paused'
+  >('Ready');
+  const { webViewRef } = useChapterContext();
 
   // Android only; resolves empty on iOS, which hides the Engine row below.
   useEffect(() => {
@@ -516,6 +682,48 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
     [tts, setChapterReaderSettings],
   );
 
+  const voiceLanguages = useMemo(() => {
+    const languages = new Set<string>();
+    voices.forEach(voice => {
+      if (voice.language) {
+        languages.add(voice.language.split('-')[0]);
+      }
+    });
+    return Array.from(languages).sort();
+  }, [voices]);
+
+  const selectedLanguage =
+    voiceLanguage === null
+      ? undefined
+      : voiceLanguage ?? tts?.voice?.language?.split('-')[0];
+
+  // The playback buttons drive the reader page's own TTS controls, so the
+  // floating panel and this tab always control the same session.
+  const injectTts = useCallback(
+    (script: string) => {
+      webViewRef.current?.injectJavaScript(`${script}; true;`);
+    },
+    [webViewRef],
+  );
+
+  const handlePlayPause = useCallback(() => {
+    if (playbackStatus === 'Playing') {
+      injectTts('window.tts?.pause()');
+      setPlaybackStatus('Paused');
+    } else if (playbackStatus === 'Paused') {
+      injectTts('window.tts?.resume()');
+      setPlaybackStatus('Playing');
+    } else {
+      injectTts('window.tts?.start()');
+      setPlaybackStatus('Playing');
+    }
+  }, [injectTts, playbackStatus]);
+
+  const handleStopPlayback = useCallback(() => {
+    injectTts('window.tts?.stop()');
+    setPlaybackStatus('Ready');
+  }, [injectTts]);
+
   return (
     <>
       <ScrollView
@@ -537,40 +745,158 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
           {TTSEnable ? (
             <>
               {engines.length > 0 ? (
-                <List.Item
-                  title="Engine"
-                  description={tts?.engine?.label || 'System default'}
-                  onPress={() => setEngineModalVisible(true)}
-                  right="chevron-right"
-                  theme={theme}
-                />
+                <>
+                  <List.SubHeader theme={theme}>TTS Engine</List.SubHeader>
+                  {engines.length <= 3 ? (
+                    <View style={styles.segmentedContainer}>
+                      <SegmentedControl
+                        theme={theme}
+                        value={tts?.engine?.name ?? 'system'}
+                        options={[
+                          { label: 'System', value: 'system' },
+                          ...engines.map(
+                            (engine): SegmentedControlOption => ({
+                              label: engine.label,
+                              value: engine.name,
+                            }),
+                          ),
+                        ]}
+                        onChange={value =>
+                          handleEngineSelect(
+                            value === 'system'
+                              ? undefined
+                              : engines.find(engine => engine.name === value),
+                          )
+                        }
+                      />
+                    </View>
+                  ) : (
+                    <List.Item
+                      title="Engine"
+                      description={tts?.engine?.label || 'System default'}
+                      onPress={() => setEngineModalVisible(true)}
+                      right="chevron-right"
+                      theme={theme}
+                    />
+                  )}
+                </>
               ) : null}
 
+              <List.SubHeader theme={theme}>Playback</List.SubHeader>
+              <View style={styles.playbackRow}>
+                <Pressable
+                  style={[
+                    styles.playbackButton,
+                    { backgroundColor: theme.surfaceVariant },
+                  ]}
+                  onPress={handlePlayPause}
+                  accessibilityLabel={
+                    playbackStatus === 'Playing'
+                      ? 'Pause text to speech'
+                      : 'Play text to speech'
+                  }
+                >
+                  <MaterialCommunityIcons
+                    name={playbackStatus === 'Playing' ? 'pause' : 'play'}
+                    size={22}
+                    color={theme.onSurface}
+                  />
+                </Pressable>
+                <Pressable
+                  style={[
+                    styles.playbackButton,
+                    { backgroundColor: theme.surfaceVariant },
+                  ]}
+                  onPress={handleStopPlayback}
+                  accessibilityLabel="Stop text to speech"
+                >
+                  <MaterialCommunityIcons
+                    name="stop"
+                    size={22}
+                    color="#e5484d"
+                  />
+                </Pressable>
+                <Text
+                  style={[
+                    styles.playbackStatus,
+                    { color: theme.onSurfaceVariant },
+                  ]}
+                >
+                  {playbackStatus}
+                </Text>
+              </View>
+
+              <View style={styles.dropdownRow}>
+                <View style={styles.dropdownColumn}>
+                  <Text
+                    style={[
+                      styles.dropdownLabel,
+                      { color: theme.onSurfaceVariant },
+                    ]}
+                  >
+                    LANGUAGE
+                  </Text>
+                  <Pressable
+                    style={[
+                      styles.dropdownBox,
+                      { backgroundColor: theme.surfaceVariant },
+                    ]}
+                    onPress={() => setLanguageModalVisible(true)}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.dropdownValue, { color: theme.onSurface }]}
+                    >
+                      {selectedLanguage
+                        ? languageDisplayName(selectedLanguage)
+                        : 'All'}
+                    </Text>
+                    <MaterialCommunityIcons
+                      name="chevron-down"
+                      size={18}
+                      color={theme.onSurfaceVariant}
+                    />
+                  </Pressable>
+                </View>
+                <View style={styles.dropdownColumn}>
+                  <Text
+                    style={[
+                      styles.dropdownLabel,
+                      { color: theme.onSurfaceVariant },
+                    ]}
+                  >
+                    VOICE
+                  </Text>
+                  <Pressable
+                    style={[
+                      styles.dropdownBox,
+                      { backgroundColor: theme.surfaceVariant },
+                    ]}
+                    onPress={() => setVoiceModalVisible(true)}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.dropdownValue, { color: theme.onSurface }]}
+                    >
+                      {tts?.voice?.name || 'System default'}
+                    </Text>
+                    <MaterialCommunityIcons
+                      name="chevron-down"
+                      size={18}
+                      color={theme.onSurfaceVariant}
+                    />
+                  </Pressable>
+                </View>
+              </View>
+
+              <List.SubHeader theme={theme}>Speed</List.SubHeader>
               <List.Item
-                title="Voice"
-                description={tts?.voice?.name || 'System default'}
-                onPress={() => setVoiceModalVisible(true)}
+                title="Speed"
+                description={`${tts?.rate ?? 1}x`}
+                onPress={() => setSpeedModalVisible(true)}
                 right="chevron-right"
                 theme={theme}
               />
-
-              <View style={styles.sliderSection}>
-                <Text style={[styles.sliderLabel, { color: theme.onSurface }]}>
-                  Speed: {(dragRate ?? tts?.rate ?? 1).toFixed(1)}x
-                </Text>
-                <Slider
-                  value={tts?.rate || 1}
-                  min={0.1}
-                  max={5}
-                  step={0.1}
-                  accessibilityLabel="Text to speech speed"
-                  onValueChange={setDragRate}
-                  onSlidingComplete={value => {
-                    setDragRate(undefined);
-                    setChapterReaderSettings({ tts: { ...tts, rate: value } });
-                  }}
-                />
-              </View>
 
               <View style={styles.sliderSection}>
                 <Text style={[styles.sliderLabel, { color: theme.onSurface }]}>
@@ -616,6 +942,23 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
                 onPress={() =>
                   setChapterReaderSettings({
                     tts: { ...tts, scrollToTop: !(tts?.scrollToTop !== false) },
+                  })
+                }
+                theme={theme}
+              />
+
+              <ReaderSheetPreferenceItem
+                description="Highlight each paragraph on the page while it is being read"
+                label="Highlight Paragraphs While Reading"
+                value={tts?.highlightParagraphs !== false}
+                onPress={() =>
+                  setChapterReaderSettings({
+                    tts: {
+                      ...tts,
+                      highlightParagraphs: !(
+                        tts?.highlightParagraphs !== false
+                      ),
+                    },
                   })
                 }
                 theme={theme}
@@ -698,6 +1041,20 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
         voices={voices}
         onSelect={handleVoiceSelect}
         currentVoice={tts?.voice}
+        languageFilter={selectedLanguage}
+      />
+      <LanguagePickerModal
+        visible={languageModalVisible}
+        onDismiss={() => setLanguageModalVisible(false)}
+        languages={voiceLanguages}
+        onSelect={language => setVoiceLanguage(language ?? null)}
+        currentLanguage={selectedLanguage}
+      />
+      <SpeedPickerModal
+        visible={speedModalVisible}
+        onDismiss={() => setSpeedModalVisible(false)}
+        onSelect={rate => setChapterReaderSettings({ tts: { ...tts, rate } })}
+        currentRate={tts?.rate ?? 1}
       />
     </>
   );
@@ -718,6 +1075,56 @@ const styles = StyleSheet.create({
   sliderSection: {
     paddingHorizontal: 16,
     paddingVertical: 12,
+  },
+  segmentedContainer: {
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+  },
+  playbackRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+  },
+  playbackButton: {
+    alignItems: 'center',
+    borderCurve: 'continuous',
+    borderRadius: 10,
+    flex: 1,
+    height: 44,
+    justifyContent: 'center',
+  },
+  playbackStatus: {
+    fontSize: 14,
+    minWidth: 52,
+    textAlign: 'right',
+  },
+  dropdownRow: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  dropdownColumn: {
+    flex: 1,
+  },
+  dropdownLabel: {
+    fontSize: 12,
+    marginBottom: 6,
+  },
+  dropdownBox: {
+    alignItems: 'center',
+    borderCurve: 'continuous',
+    borderRadius: 10,
+    flexDirection: 'row',
+    gap: 4,
+    height: 44,
+    paddingHorizontal: 12,
+  },
+  dropdownValue: {
+    flex: 1,
+    fontSize: 14,
   },
   sliderLabel: {
     fontSize: 16,

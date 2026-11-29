@@ -7,7 +7,7 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 
-import { List } from '@components';
+import { List, SegmentedControl } from '@components';
 import { useTheme } from '@hooks/persisted';
 import { useAiTranslation } from '@hooks/persisted/useAiTranslation';
 import {
@@ -28,6 +28,7 @@ const TranslateTab = ({ scrollRef }: TranslateTabProps) => {
   const {
     settings,
     setSettings,
+    setProvider,
     activeChapterId,
     setActiveChapterId,
     getCachedTranslation,
@@ -80,7 +81,22 @@ const TranslateTab = ({ scrollRef }: TranslateTabProps) => {
       contentContainerStyle={styles.contentContainer}
     >
       <View style={styles.section}>
-        <List.SubHeader theme={theme}>AI Translation</List.SubHeader>
+        <List.SubHeader theme={theme}>Translation Service</List.SubHeader>
+        <View style={styles.segmentedContainer}>
+          <SegmentedControl
+            theme={theme}
+            value={settings.provider === 'none' ? 'off' : 'ai'}
+            options={[
+              { label: 'Off', value: 'off' },
+              { label: 'AI', value: 'ai' },
+            ]}
+            onChange={value =>
+              setProvider(
+                value === 'off' ? 'none' : settings.lastProvider ?? 'gemini',
+              )
+            }
+          />
+        </View>
         <Text style={[styles.note, { color: theme.onSurfaceVariant }]}>
           Provider, API key and model are set in Settings → AI Integration.
           Currently: {providerName}
@@ -165,6 +181,10 @@ const styles = StyleSheet.create({
   note: {
     fontSize: 13,
     lineHeight: 18,
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+  },
+  segmentedContainer: {
     paddingHorizontal: 16,
     paddingBottom: 8,
   },

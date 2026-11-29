@@ -8,14 +8,21 @@ import {
   View,
   type ScrollViewInstance,
 } from 'react-native';
-import React, { Ref, RefObject, useState, useCallback, Suspense } from 'react';
+import React, {
+  Ref,
+  RefObject,
+  useState,
+  useCallback,
+  useEffect,
+  Suspense,
+} from 'react';
 import Color from 'color';
 
 import BottomSheet, {
   BottomSheetRef,
   useTabScrollables,
 } from '@components/BottomSheet/BottomSheet';
-import { List, TopTabBar } from '@components';
+import { List, SegmentedControl, TopTabBar } from '@components';
 import {
   useAppSettings,
   useChapterGeneralSettings,
@@ -133,11 +140,6 @@ const navigationPreferences: GeneralPreference[] = [
     description: 'volumeButtonsScrollDescription',
   },
   {
-    key: 'pageReader',
-    label: 'pageReader',
-    description: 'pageReaderDescription',
-  },
-  {
     key: 'tapToScroll',
     label: 'tapToScroll',
     description: 'tapToScrollDescription',
@@ -202,6 +204,20 @@ const GeneralTab = React.memo(({ scrollRef }: TabProps) => {
   // than simply drawing them, and this runs while the sheet is opening.
   return (
     <ScrollView ref={scrollRef}>
+      <List.SubHeader theme={theme}>Reader Type</List.SubHeader>
+      <View style={styles.segmentedContainer}>
+        <SegmentedControl
+          theme={theme}
+          value={settings.pageReader ? 'page' : 'scroll'}
+          options={[
+            { label: 'Scrolling', value: 'scroll' },
+            { label: 'Page by page', value: 'page' },
+          ]}
+          onChange={value =>
+            setChapterGeneralSettings({ pageReader: value === 'page' })
+          }
+        />
+      </View>
       <List.SubHeader theme={theme}>
         {getString('readerScreen.bottomSheet.display')}
       </List.SubHeader>
@@ -209,26 +225,18 @@ const GeneralTab = React.memo(({ scrollRef }: TabProps) => {
       <List.SubHeader theme={theme}>
         {getString('readerScreen.bottomSheet.navigation')}
       </List.SubHeader>
-      {navigationPreferences.map(item => {
-        if (item.key === 'pageReader') {
-          return (
-            <React.Fragment key={item.key}>
-              {renderPreference(item)}
-              {(settings.pageReader
-                ? pagedModePreferences
-                : scrollModePreferences
-              ).map(renderPreference)}
-            </React.Fragment>
-          );
-        }
-        return renderPreference(item);
-      })}
+      {(settings.pageReader ? pagedModePreferences : scrollModePreferences).map(
+        renderPreference,
+      )}
+      {navigationPreferences.map(renderPreference)}
     </ScrollView>
   );
 });
 
 interface ReaderBottomSheetV2Props {
   bottomSheetRef: RefObject<BottomSheetRef | null>;
+  /** Lets the reader screen ask the sheet to open on a specific tab. */
+  tabOpenerRef?: RefObject<((tabKey: string) => void) | null>;
 }
 
 const routes = [
@@ -244,6 +252,7 @@ const renderLazyPlaceholder = () => <View style={styles.flex} />;
 
 const ReaderBottomSheetV2: React.FC<ReaderBottomSheetV2Props> = ({
   bottomSheetRef,
+  tabOpenerRef,
 }) => {
   const theme = useTheme();
   const { reduceAppAnimations = false } = useAppSettings();
@@ -252,6 +261,17 @@ const ReaderBottomSheetV2: React.FC<ReaderBottomSheetV2Props> = ({
   const tabHeaderColor = theme.surfaceContainerLow ?? theme.surface;
 
   const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    if (!tabOpenerRef) return;
+    tabOpenerRef.current = tabKey => {
+      const tabIndex = routes.findIndex(route => route.key === tabKey);
+      if (tabIndex >= 0) setIndex(tabIndex);
+    };
+    return () => {
+      tabOpenerRef.current = null;
+    };
+  }, [tabOpenerRef]);
   const { register, scrollableRef } = useTabScrollables(routes[index].key);
 
   const renderScene = useCallback(
@@ -333,4 +353,8 @@ const styles = StyleSheet.create({
     elevation: 0,
   },
   flex: { flex: 1 },
+  segmentedContainer: {
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+  },
 });

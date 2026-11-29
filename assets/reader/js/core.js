@@ -464,6 +464,7 @@ window.tts = new (function () {
     if (playPauseButton) playPauseButton.innerHTML = resumeIcon;
     const progress = document.getElementById('TTS-Progress');
     if (progress) progress.textContent = '';
+    this.updateStatusUi('idle');
   };
 
   this.setActiveIndex = index => {
@@ -484,15 +485,33 @@ window.tts = new (function () {
     this.elementsRead = targetIndex + 1;
     this.started = true;
     this.scrollToElement(this.currentElement);
-    this.currentElement.classList.add('highlight');
+    if (reader.readerSettings.val.tts?.highlightParagraphs !== false) {
+      this.currentElement.classList.add('highlight');
+    }
     const progress = document.getElementById('TTS-Progress');
     if (progress) {
       progress.textContent = `${targetIndex + 1}/${this.totalElements}`;
     }
   };
 
+  this.updateStatusUi = state => {
+    const dot = document.getElementById('TTS-StatusDot');
+    const text = document.getElementById('TTS-StatusText');
+    if (!dot || !text) return;
+    const statusByState = {
+      playing: ['Playing', 'playing'],
+      paused: ['Paused', 'paused'],
+      loading: ['Loading', 'loading'],
+      completed: ['Finished', 'stopped'],
+    };
+    const [label, dotClass] = statusByState[state] ?? ['Stopped', 'stopped'];
+    text.textContent = label;
+    dot.className = `tts-status-dot ${dotClass}`;
+  };
+
   this.setPlaybackState = state => {
     this.playbackState = state;
+    this.updateStatusUi(state);
     if (
       (state === 'loading' || state === 'playing' || state === 'paused') &&
       (!this.started || !this.allReadableElements.length)

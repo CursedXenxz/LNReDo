@@ -50,6 +50,8 @@ export const getProviderPreset = (id: AiProviderId): AiProviderPreset =>
 
 export interface AiTranslationSettings {
   provider: AiProviderId;
+  /** Last non-disabled provider, so an Off/AI toggle can restore it. */
+  lastProvider?: AiProviderId;
   apiKey: string;
   baseUrl: string;
   model: string;

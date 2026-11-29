@@ -1,25 +1,27 @@
 #TTS-Controller {
-  align-items: center;
   background: color-mix(
     in srgb,
-    var(--readerSettings-theme) 90%,
-    var(--readerSettings-textColor) 10%
+    var(--readerSettings-theme) 92%,
+    var(--readerSettings-textColor) 8%
   );
   border: 1px solid
     color-mix(
       in srgb,
-      var(--readerSettings-textColor) 30%,
-      var(--readerSettings-theme) 70%
+      var(--readerSettings-textColor) 22%,
+      var(--readerSettings-theme) 78%
     );
-  border-radius: 28px;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.28);
+  border-radius: 18px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
   display: flex;
-  gap: 2px;
-  padding: 4px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 14px;
   position: fixed;
-  top: 50%;
-  left: 20px;
-  opacity: 0.78;
+  top: 34%;
+  right: 12px;
+  width: 302px;
+  max-width: calc(100vw - 24px);
+  opacity: 0.97;
   z-index: 2147483647;
 }
 
@@ -27,36 +29,183 @@
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 50%;
   display: flex;
-  height: 40px;
   justify-content: center;
   outline: none;
-  padding: 8px;
-  width: 40px;
+  padding: 0;
 }
 
 #TTS-Controller button:active {
   background: var(--theme-rippleColor);
 }
 
+#TTS-Controller svg {
+  fill: var(--readerSettings-textColor);
+  width: 22px;
+  height: 22px;
+}
+
+#TTS-Controller.active {
+  opacity: 1;
+}
+
+/* Header: status, progress, sleep timer, engine pill. Also the drag area:
+   drag it onto a paragraph and release to start reading from there. */
+#TTS-Controller .tts-header {
+  align-items: center;
+  cursor: move;
+  display: flex;
+  gap: 8px;
+  min-height: 28px;
+  touch-action: none;
+}
+
+#TTS-Controller .tts-status-dot {
+  border-radius: 50%;
+  flex: none;
+  height: 10px;
+  width: 10px;
+}
+
+#TTS-Controller .tts-status-dot.stopped {
+  background: #e5484d;
+}
+
+#TTS-Controller .tts-status-dot.playing {
+  background: #46a758;
+}
+
+#TTS-Controller .tts-status-dot.paused {
+  background: #f5a524;
+}
+
+#TTS-Controller .tts-status-dot.loading {
+  background: #f5a524;
+  animation: tts-status-pulse 1s ease-in-out infinite;
+}
+
+@keyframes tts-status-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+#TTS-Controller .tts-status-text {
+  color: var(--readerSettings-textColor);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+#TTS-Progress {
+  color: var(--readerSettings-textColor);
+  font-size: 11px;
+  opacity: 0.75;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#TTS-TimerStatus {
+  color: var(--readerSettings-textColor);
+  font-size: 11px;
+  opacity: 0.75;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#TTS-Controller .tts-header-button {
+  border-radius: 50%;
+  flex: none;
+  height: 30px;
+  width: 30px;
+}
+
+#TTS-Controller .tts-header-button svg {
+  height: 18px;
+  width: 18px;
+}
+
 #TTS-Controller .tts-sleep-timer.active {
   background: color-mix(in srgb, var(--theme-primary) 24%, transparent);
 }
 
-#TTS-Controller .tts-drag-handle {
-  cursor: move;
-  touch-action: none;
-  width: 32px;
+#TTS-Controller .tts-engine-pill {
+  background: #7c5cff;
+  border-radius: 999px;
+  color: #fff;
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+  margin-left: auto;
+  max-width: 118px;
+  overflow: hidden;
+  padding: 5px 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+/* Controls: one segmented row — previous, play/pause, stop, next, settings. */
+#TTS-Controller .tts-controls {
+  background: color-mix(
+    in srgb,
+    var(--readerSettings-textColor) 7%,
+    transparent
+  );
+  border: 1px solid
+    color-mix(in srgb, var(--readerSettings-textColor) 16%, transparent);
+  border-radius: 14px;
+  display: flex;
+  overflow: hidden;
+}
+
+#TTS-Controller .tts-control-button {
+  flex: 1;
+  height: 48px;
+}
+
+#TTS-Controller .tts-control-button + .tts-control-button {
+  border-left: 1px solid
+    color-mix(in srgb, var(--readerSettings-textColor) 12%, transparent);
+}
+
+#TTS-Controller .tts-stop svg {
+  fill: #e5484d;
+}
+
+/* Collapse tab hanging under the card; becomes the round bubble when
+   the panel is collapsed. */
 #TTS-Controller .tts-collapse-toggle {
-  width: 32px;
+  background: color-mix(
+    in srgb,
+    var(--readerSettings-theme) 92%,
+    var(--readerSettings-textColor) 8%
+  );
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--readerSettings-textColor) 22%,
+      var(--readerSettings-theme) 78%
+    );
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+  bottom: -17px;
+  height: 18px;
+  left: 50%;
+  position: absolute;
+  transform: translateX(-50%);
+  width: 46px;
+}
+
+#TTS-Controller .tts-collapse-toggle svg {
+  height: 14px;
+  width: 14px;
 }
 
 #TTS-Controller.collapsed {
   border-radius: 50%;
-  gap: 0;
+  height: 48px;
+  padding: 0;
+  width: 48px;
 }
 
 #TTS-Controller.collapsed > :not(.tts-collapse-toggle) {
@@ -64,32 +213,19 @@
 }
 
 #TTS-Controller.collapsed .tts-collapse-toggle {
+  border: 0;
+  border-radius: 50%;
+  bottom: auto;
   cursor: move;
+  height: 48px;
+  left: auto;
+  position: static;
   touch-action: none;
-  width: 40px;
+  transform: none;
+  width: 48px;
 }
 
-#TTS-Controller.active {
-  opacity: 1;
-}
-
-#TTS-Controller svg {
-  fill: var(--readerSettings-textColor);
-  width: 20px;
-  height: 20px;
-}
-
-#TTS-Progress {
-  color: var(--readerSettings-textColor);
-  font-size: 11px;
-  min-width: 34px;
-  padding-right: 6px;
-  text-align: center;
-}
-
-#TTS-TimerStatus {
-  color: var(--readerSettings-textColor);
-  font-size: 11px;
-  min-width: 30px;
-  text-align: center;
+#TTS-Controller.collapsed .tts-collapse-toggle svg {
+  height: 22px;
+  width: 22px;
 }

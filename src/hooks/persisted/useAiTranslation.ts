@@ -71,6 +71,7 @@ export const useAiTranslation = () => {
         ...defaultAiTranslationSettings,
         ...current,
         provider,
+        ...(provider !== 'none' ? { lastProvider: provider } : {}),
         ...(provider === 'custom' || provider === 'none'
           ? {}
           : { baseUrl: preset.baseUrl, model: preset.defaultModel }),

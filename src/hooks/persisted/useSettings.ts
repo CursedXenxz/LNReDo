@@ -255,6 +255,8 @@ export interface ChapterReaderSettings {
     silenceBrackets?: boolean;
     /** Extra bracket pairs to silence, e.g. "«» ‹›", while silence is on. */
     silenceCustomPairs?: string;
+    /** When false, the paragraph being read is not highlighted. */
+    highlightParagraphs?: boolean;
   };
   epubLocation: string;
   epubUseAppTheme: boolean;
@@ -381,6 +383,7 @@ export const initialChapterReaderSettings: ChapterReaderSettings = {
     pronunciations: {},
     silenceBrackets: false,
     silenceCustomPairs: '',
+    highlightParagraphs: true,
   },
   epubLocation: '',
   epubUseAppTheme: false,
@@ -500,6 +503,7 @@ export const useChapterReaderSettings = () => {
         pronunciations: storedSettings.tts?.pronunciations ?? {},
         silenceBrackets: storedSettings.tts?.silenceBrackets ?? false,
         silenceCustomPairs: storedSettings.tts?.silenceCustomPairs ?? '',
+        highlightParagraphs: storedSettings.tts?.highlightParagraphs ?? true,
       },
     }),
     [storedSettings],
