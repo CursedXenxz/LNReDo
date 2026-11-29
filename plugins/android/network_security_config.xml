@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Parabaas (parabaas.com) renewed its TLS certificate in November 2026 to a
+  chain rooted in DigiCert TLS RSA4096 Root G5, which older Android trust
+  stores do not ship yet, so every request failed with "Trust anchor for
+  certification path not found". Trust that one public root in addition to
+  the system anchors, for parabaas.com (and its subdomains) only. Everywhere
+  else the app keeps the default system-only behaviour.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config>
+        <domain includeSubdomains="true">parabaas.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/digicert_tls_rsa4096_root_g5" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

@@ -2,6 +2,7 @@ const {
   AndroidConfig,
   withAndroidColors,
   withAndroidColorsNight,
+  withAndroidManifest,
   withAndroidStyles,
   withAppBuildGradle,
   withDangerousMod,
@@ -300,8 +301,67 @@ const withFontWeightAdjustmentDisabled = config =>
     return config;
   });
 
+/**
+ * Parabaas (parabaas.com) renewed its TLS certificate to a chain rooted in
+ * DigiCert TLS RSA4096 Root G5, which older Android trust stores do not ship
+ * yet, so plugin fetches and the in-app browser failed with "Trust anchor for
+ * certification path not found". Ship that one public root with the app and
+ * trust it, on top of the system anchors, for parabaas.com only. The config
+ * and certificate live in `plugins/android/` and are copied into the generated
+ * project's `res/` at prebuild.
+ */
+const NETWORK_SECURITY_FILES = [
+  {
+    source: 'network_security_config.xml',
+    target: ['xml', 'network_security_config.xml'],
+  },
+  {
+    source: 'digicert_tls_rsa4096_root_g5.pem',
+    target: ['raw', 'digicert_tls_rsa4096_root_g5.pem'],
+  },
+];
+
+const withNetworkSecurityConfig = config => {
+  config = withAndroidManifest(config, config => {
+    const application = config.modResults.manifest.application?.[0];
+
+    if (application) {
+      application.$['android:networkSecurityConfig'] =
+        '@xml/network_security_config';
+    }
+
+    return config;
+  });
+
+  return withDangerousMod(config, [
+    'android',
+    config => {
+      const { projectRoot, platformProjectRoot } = config.modRequest;
+      const resDir = path.join(
+        platformProjectRoot,
+        'app',
+        'src',
+        'main',
+        'res',
+      );
+
+      for (const { source, target } of NETWORK_SECURITY_FILES) {
+        const targetDir = path.join(resDir, target[0]);
+        fs.mkdirSync(targetDir, { recursive: true });
+        fs.copyFileSync(
+          path.join(projectRoot, 'plugins', 'android', source),
+          path.join(targetDir, target[1]),
+        );
+      }
+
+      return config;
+    },
+  ]);
+};
+
 module.exports = config => {
   config = withBuildGradleCustomizations(config);
+  config = withNetworkSecurityConfig(config);
   config = withFontWeightAdjustmentDisabled(config);
   config = withWindowBackgroundColors(config);
   config = withWindowBackgroundStyle(config);
