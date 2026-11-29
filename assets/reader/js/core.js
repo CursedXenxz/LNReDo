@@ -492,12 +492,20 @@ window.tts = new (function () {
     if (progress) {
       progress.textContent = `${targetIndex + 1}/${this.totalElements}`;
     }
+    if (this.playbackState === 'playing') {
+      this.updateStatusUi('playing');
+    }
   };
 
   this.updateStatusUi = state => {
     const dot = document.getElementById('TTS-StatusDot');
     const text = document.getElementById('TTS-StatusText');
     if (!dot || !text) return;
+    if (state === 'playing' && this.totalElements > 0) {
+      text.textContent = `Reading ${this.elementsRead}/${this.totalElements}`;
+      dot.className = 'tts-status-dot playing';
+      return;
+    }
     const statusByState = {
       playing: ['Playing', 'playing'],
       paused: ['Paused', 'paused'],
@@ -509,9 +517,28 @@ window.tts = new (function () {
     dot.className = `tts-status-dot ${dotClass}`;
   };
 
+  // Tap-to-read: start reading at the paragraph the user tapped. Returns
+  // false when the tap did not land on a readable paragraph.
+  this.startFromTap = target => {
+    if (!target || !target.parentElement) return false;
+    this.initializeQueueFromChapter();
+    let element = target;
+    while (element && element !== reader.chapterElement) {
+      if (this.allReadableElements.includes(element)) {
+        this.start(element);
+        return true;
+      }
+      element = element.parentElement;
+    }
+    return false;
+  };
+
   this.setPlaybackState = state => {
     this.playbackState = state;
     this.updateStatusUi(state);
+    document
+      .getElementById('TTS-Controller')
+      ?.classList?.toggle('playing', state === 'playing');
     if (
       (state === 'loading' || state === 'playing' || state === 'paused') &&
       (!this.started || !this.allReadableElements.length)
@@ -1399,6 +1426,15 @@ window.addEventListener('load', () => {
       return;
     }
     if (Date.now() < pageReader.ignoreClickUntil) {
+      return;
+    }
+    // Tap-to-read: while the TTS panel is open, tapping a paragraph starts
+    // reading from that paragraph instead of toggling the reader controls.
+    if (
+      reader.generalSettings.val.TTSEnable &&
+      window.ttsPanelOpen?.() &&
+      window.tts?.startFromTap?.(e.target)
+    ) {
       return;
     }
     const { clientX, clientY } = e;

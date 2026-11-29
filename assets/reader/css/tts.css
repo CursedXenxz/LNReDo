@@ -17,7 +17,7 @@
   gap: 10px;
   padding: 12px 14px 14px;
   position: fixed;
-  top: 34%;
+  bottom: 88px;
   right: 12px;
   width: 302px;
   max-width: calc(100vw - 24px);
@@ -49,15 +49,12 @@
   opacity: 1;
 }
 
-/* Header: status, progress, sleep timer, engine pill. Also the drag area:
-   drag it onto a paragraph and release to start reading from there. */
+/* Header: status, progress, sleep timer, engine pill. */
 #TTS-Controller .tts-header {
   align-items: center;
-  cursor: move;
   display: flex;
   gap: 8px;
   min-height: 28px;
-  touch-action: none;
 }
 
 #TTS-Controller .tts-status-dot {
@@ -172,6 +169,15 @@
   fill: #e5484d;
 }
 
+/* While reading, the play/pause segment turns blue. */
+#TTS-Controller.playing .tts-play-pause {
+  background: #2f7bff;
+}
+
+#TTS-Controller.playing .tts-play-pause svg {
+  fill: #fff;
+}
+
 /* Collapse tab hanging under the card; becomes the round bubble when
    the panel is collapsed. */
 #TTS-Controller .tts-collapse-toggle {
@@ -201,11 +207,15 @@
   width: 14px;
 }
 
+/* Collapsed, the docked panel shrinks to just the small chevron tab,
+   still fixed at the same bottom-right spot. */
 #TTS-Controller.collapsed {
-  border-radius: 50%;
-  height: 48px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  height: 22px;
   padding: 0;
-  width: 48px;
+  width: 46px;
 }
 
 #TTS-Controller.collapsed > :not(.tts-collapse-toggle) {
@@ -213,19 +223,19 @@
 }
 
 #TTS-Controller.collapsed .tts-collapse-toggle {
+  background: rgba(10, 10, 12, 0.88);
   border: 0;
-  border-radius: 50%;
+  border-radius: 8px;
   bottom: auto;
-  cursor: move;
-  height: 48px;
+  height: 22px;
   left: auto;
   position: static;
-  touch-action: none;
   transform: none;
-  width: 48px;
+  width: 46px;
 }
 
 #TTS-Controller.collapsed .tts-collapse-toggle svg {
-  height: 22px;
-  width: 22px;
+  fill: #fff;
+  height: 16px;
+  width: 16px;
 }
