@@ -107,6 +107,32 @@ jest.mock('@modules/native-zip-archive', () => ({
   },
 }));
 
+jest.mock('expo-audio', () => ({
+  createAudioPlayer: jest.fn(() => ({
+    play: jest.fn(),
+    pause: jest.fn(),
+    seekTo: jest.fn(),
+    replace: jest.fn(),
+    remove: jest.fn(),
+    setActiveForLockScreen: jest.fn(),
+    addListener: jest.fn(() => ({ remove: jest.fn() })),
+  })),
+  setAudioModeAsync: jest.fn().mockResolvedValue(),
+}));
+
+jest.mock('@modules/online-tts', () => ({
+  __esModule: true,
+  default: {
+    fetchVoices: jest.fn().mockResolvedValue('[]'),
+    synthesize: jest
+      .fn()
+      .mockResolvedValue({
+        path: '/cache/online_tts/test.mp3',
+        boundaries: [],
+      }),
+  },
+}));
+
 jest.mock('@lodev09/react-native-true-sheet', () =>
   jest.requireActual('@lodev09/react-native-true-sheet/mock'),
 );

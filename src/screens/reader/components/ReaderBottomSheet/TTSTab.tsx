@@ -1,5 +1,6 @@
 import React, { Ref, useEffect, useState, useCallback, useMemo } from 'react';
 import {
+  Platform,
   Pressable,
   View,
   StyleSheet,
@@ -24,6 +25,15 @@ import {
 import { getString } from '@i18n/translations';
 import { Chip, TextInput } from 'react-native-paper';
 import MaterialCommunityIcons from '@react-native-vector-icons/material-design-icons';
+import {
+  DEFAULT_ONLINE_VOICE,
+  getOnlineVoices,
+  isOnlineTtsEngine,
+  localeFromShortName,
+  ONLINE_TTS_ENGINE,
+  onlineSelectionAsTtsVoice,
+  onlineVoiceAsTtsVoice,
+} from '@services/onlineTts';
 import { parseCustomBracketPairs } from '../../utils/ttsQueue';
 import { useChapterContext } from '../../ChapterContext';
 import ReaderSheetPreferenceItem from './ReaderSheetPreferenceItem';
@@ -650,15 +660,37 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
   const { webViewRef } = useChapterContext();
 
   // Android only; resolves empty on iOS, which hides the Engine row below.
+  // Online TTS is a synthetic extra engine, appended on Android where its
+  // native module exists.
   useEffect(() => {
     Tts.getEngines().then(res => {
-      setEngines([...res].sort((a, b) => a.label.localeCompare(b.label)));
+      const deviceEngines = [...res].sort((a, b) =>
+        a.label.localeCompare(b.label),
+      );
+      setEngines(
+        Platform.OS === 'android'
+          ? [...deviceEngines, ONLINE_TTS_ENGINE]
+          : deviceEngines,
+      );
     });
   }, []);
 
   // Voices belong to a specific engine, so refetch whenever it changes.
   const engineName = tts?.engine?.name;
+  const onlineSelected = isOnlineTtsEngine(engineName);
   useEffect(() => {
+    if (isOnlineTtsEngine(engineName)) {
+      getOnlineVoices()
+        .then(res => {
+          setVoices(
+            res
+              .map(onlineVoiceAsTtsVoice)
+              .sort((a, b) => a.name.localeCompare(b.name)),
+          );
+        })
+        .catch(() => setVoices([]));
+      return;
+    }
     Tts.getVoices(engineName).then(res => {
       setVoices([...res].sort((a, b) => a.name.localeCompare(b.name)));
     });
@@ -677,9 +709,27 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
 
   const handleVoiceSelect = useCallback(
     (voice?: TtsVoice) => {
+      if (onlineSelected) {
+        // Online voices live in their own slot so the device voice
+        // selection survives engine switches.
+        setChapterReaderSettings({
+          tts: {
+            ...tts,
+            onlineVoice: voice
+              ? {
+                  shortName: voice.identifier,
+                  name: voice.name,
+                  locale:
+                    voice.language ?? localeFromShortName(voice.identifier),
+                }
+              : undefined,
+          },
+        });
+        return;
+      }
       setChapterReaderSettings({ tts: { ...tts, voice } });
     },
-    [tts, setChapterReaderSettings],
+    [tts, setChapterReaderSettings, onlineSelected],
   );
 
   const voiceLanguages = useMemo(() => {
@@ -695,7 +745,10 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
   const selectedLanguage =
     voiceLanguage === null
       ? undefined
-      : voiceLanguage ?? tts?.voice?.language?.split('-')[0];
+      : voiceLanguage ??
+        (onlineSelected
+          ? tts?.onlineVoice?.locale?.split('-')[0]
+          : tts?.voice?.language?.split('-')[0]);
 
   // The playback buttons drive the reader page's own TTS controls, so the
   // floating panel and this tab always control the same session.
@@ -878,7 +931,9 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
                       numberOfLines={1}
                       style={[styles.dropdownValue, { color: theme.onSurface }]}
                     >
-                      {tts?.voice?.name || 'System default'}
+                      {onlineSelected
+                        ? tts?.onlineVoice?.name ?? DEFAULT_ONLINE_VOICE.name
+                        : tts?.voice?.name || 'System default'}
                     </Text>
                     <MaterialCommunityIcons
                       name="chevron-down"
@@ -1040,7 +1095,13 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
         onDismiss={() => setVoiceModalVisible(false)}
         voices={voices}
         onSelect={handleVoiceSelect}
-        currentVoice={tts?.voice}
+        currentVoice={
+          onlineSelected
+            ? tts?.onlineVoice
+              ? onlineSelectionAsTtsVoice(tts.onlineVoice)
+              : undefined
+            : tts?.voice
+        }
         languageFilter={selectedLanguage}
       />
       <LanguagePickerModal

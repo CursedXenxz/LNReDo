@@ -14,6 +14,7 @@ import color from 'color';
 import { useBatteryLevel } from 'react-native-device-info';
 import { useTtsSession } from '@screens/reader/hooks/useTtsSession';
 import type { TtsSettings } from '@modules/nitro-tts';
+import { DEFAULT_ONLINE_VOICE, isOnlineTtsEngine } from '@services/onlineTts';
 import { dummyHTML } from '@screens/settings/SettingsCustomCodeScreen/Components/dummies';
 
 type WebViewPostEvent = {
@@ -29,12 +30,21 @@ type SettingsReaderWebViewProps = {
 
 const toNativeTtsSettings = (
   settings: ChapterReaderSettings['tts'],
-): TtsSettings => ({
-  engineName: settings?.engine?.name,
-  voiceIdentifier: settings?.voice?.identifier,
-  rate: settings?.rate ?? 1,
-  pitch: settings?.pitch ?? 1,
-});
+): TtsSettings =>
+  isOnlineTtsEngine(settings?.engine?.name)
+    ? {
+        engineName: settings?.engine?.name,
+        voiceIdentifier:
+          settings?.onlineVoice?.shortName ?? DEFAULT_ONLINE_VOICE.shortName,
+        rate: settings?.rate ?? 1,
+        pitch: settings?.pitch ?? 1,
+      }
+    : {
+        engineName: settings?.engine?.name,
+        voiceIdentifier: settings?.voice?.identifier,
+        rate: settings?.rate ?? 1,
+        pitch: settings?.pitch ?? 1,
+      };
 
 const SettingsReaderWebView = ({
   customCSS,

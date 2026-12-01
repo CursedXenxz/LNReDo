@@ -37,6 +37,7 @@ import { ReaderSearchResult } from '../types';
 import { useTtsSession } from '../hooks/useTtsSession';
 import useNovelLinkNavigation from '../hooks/useNovelLinkNavigation';
 import type { TtsSettings } from '@modules/nitro-tts';
+import { DEFAULT_ONLINE_VOICE, isOnlineTtsEngine } from '@services/onlineTts';
 import { ChapterInfo } from '@database/types';
 import { Dialog } from '@components/Dialog';
 import { TextInput } from 'react-native-paper';
@@ -104,18 +105,28 @@ const areTTSSettingsEqual = (
     a.autoPageAdvance === b.autoPageAdvance &&
     a.scrollToTop === b.scrollToTop &&
     a.voice?.identifier === b.voice?.identifier &&
+    a.onlineVoice?.shortName === b.onlineVoice?.shortName &&
     a.engine?.name === b.engine?.name
   );
 };
 
 const toNativeTtsSettings = (
   settings: ChapterReaderSettings['tts'],
-): TtsSettings => ({
-  engineName: settings?.engine?.name,
-  voiceIdentifier: settings?.voice?.identifier,
-  rate: settings?.rate ?? 1,
-  pitch: settings?.pitch ?? 1,
-});
+): TtsSettings =>
+  isOnlineTtsEngine(settings?.engine?.name)
+    ? {
+        engineName: settings?.engine?.name,
+        voiceIdentifier:
+          settings?.onlineVoice?.shortName ?? DEFAULT_ONLINE_VOICE.shortName,
+        rate: settings?.rate ?? 1,
+        pitch: settings?.pitch ?? 1,
+      }
+    : {
+        engineName: settings?.engine?.name,
+        voiceIdentifier: settings?.voice?.identifier,
+        rate: settings?.rate ?? 1,
+        pitch: settings?.pitch ?? 1,
+      };
 
 /**
  * The adjacent chapters are resolved after the chapter itself is on screen, so

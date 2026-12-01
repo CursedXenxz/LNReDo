@@ -245,6 +245,11 @@ export interface ChapterReaderSettings {
     /** Android only: the selected engine, or the system default when absent. */
     engine?: TtsEngine;
     voice?: TtsVoice;
+    /**
+     * Selected Online TTS voice, stored apart from the device voice so
+     * switching engines keeps both selections.
+     */
+    onlineVoice?: { shortName: string; name: string; locale: string };
     rate?: number;
     pitch?: number;
     autoPageAdvance?: boolean;

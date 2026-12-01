@@ -5,6 +5,7 @@ import {
   type TtsPlaybackState,
   type TtsSession,
 } from '@modules/nitro-tts';
+import OnlineTts from '@modules/online-tts';
 import { useTtsSession } from '../useTtsSession';
 
 const createDeferred = <T>() => {
@@ -273,6 +274,46 @@ describe('useTtsSession', () => {
 
       await waitFor(() =>
         expect(session.cancelSleepTimer).toHaveBeenCalledTimes(1),
+      );
+    });
+  });
+
+  describe('online engine', () => {
+    it('falls back to the device engine when online synthesis fails', async () => {
+      jest
+        .mocked(OnlineTts.synthesize)
+        .mockRejectedValue(new Error('network down'));
+      const { result } = renderHook(useTtsSession);
+      const session = await getNativeSession();
+
+      await act(async () => {
+        await result.current.loadAndPlay(
+          ['First paragraph', 'Second paragraph'],
+          0,
+          { novelName: 'Novel', chapterName: 'Chapter' },
+          {
+            engineName: 'online-tts',
+            voiceIdentifier: 'en-US-AvaNeural',
+            rate: 1,
+            pitch: 1,
+          },
+        );
+      });
+
+      await waitFor(() => expect(session.load).toHaveBeenCalledTimes(1));
+      expect(session.load).toHaveBeenCalledWith(
+        [
+          { id: '0', text: 'First paragraph' },
+          { id: '1', text: 'Second paragraph' },
+        ],
+        0,
+        { novelName: 'Novel', chapterName: 'Chapter' },
+        { rate: 1, pitch: 1 },
+        { expectContinuation: false },
+      );
+      await waitFor(() => expect(session.play).toHaveBeenCalledTimes(1));
+      expect(result.current.error).toBe(
+        'Online TTS is unavailable, so the device voice is being used instead.',
       );
     });
   });
