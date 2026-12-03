@@ -6,12 +6,6 @@ plugins {
 group = 'expo.modules.offlinetts'
 version = '0.1.0'
 
-repositories {
-  flatDir {
-    dirs 'libs'
-  }
-}
-
 android {
   namespace "expo.modules.offlinetts"
   defaultConfig {
@@ -24,12 +18,13 @@ android {
 }
 
 dependencies {
-  // The on-device speech engine, as a single Android library archive
-  // from its official v1.12.38 release (SHA-256
-  // 7a56a5c99c5c1d8ed77aa76bad9f0f306852412eb117d58fefe044bd8cdb18a6).
-  // It is vendored in libs/ because Gradle resolves it before any
-  // build-time download could run.
-  implementation(name: 'sherpa-onnx-1.12.38', ext: 'aar')
+  // The on-device speech engine (official v1.12.38 release, archive
+  // SHA-256 7a56a5c99c5c1d8ed77aa76bad9f0f306852412eb117d58fefe044bd8cdb18a6),
+  // vendored as its plain jar plus its native libraries under
+  // src/main/jniLibs — a library module cannot consume another library
+  // archive as a transitive dependency of the app. The 32-bit x86
+  // libraries are not vendored; arm64, armv7 and x86_64 are.
+  implementation files('libs/sherpa-onnx-classes.jar')
   // Tar + bzip2 extraction for the voice package's speech data archive.
   implementation 'org.apache.commons:commons-compress:1.27.1'
   testImplementation 'junit:junit:4.13.2'
