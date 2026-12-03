@@ -198,6 +198,10 @@ internal object TtsPlaybackStore {
     fun play() {
         requireReady()
         check(paragraphs.isNotEmpty()) { "Load a paragraph queue before starting TTS." }
+        // The start at load() time may have been deferred (Android 12+
+        // background-start limits); retry it now that playback is actually
+        // starting. A no-op while the service is already foreground.
+        applicationContext?.let { TtsPlaybackService.start(it) }
         speakCurrent()
     }
 

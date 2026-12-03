@@ -21,7 +21,7 @@ internal class TtsMediaNotification(
     private val mediaSession = MediaSessionCompat(context, "LNReaderTTS")
 
     init {
-        ensureChannel()
+        ensureChannel(context)
         mediaSession.setCallback(TtsMediaSessionCallback())
         mediaSession.isActive = true
     }
@@ -198,22 +198,29 @@ internal class TtsMediaNotification(
         )
     }
 
-    private fun ensureChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            return
-        }
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "TTS Media Controls",
-            NotificationManager.IMPORTANCE_LOW,
-        ).apply {
-            description = "Text-to-speech playback controls"
-            setShowBadge(false)
-        }
-        manager.createNotificationChannel(channel)
-    }
-
     companion object {
-        private const val CHANNEL_ID = "tts-media-controls"
+        internal const val CHANNEL_ID = "tts-media-controls"
+
+        /**
+         * Cheap and idempotent, so the playback service can call it before
+         * its first startForeground() without building anything else.
+         */
+        internal fun ensureChannel(context: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                return
+            }
+            val manager =
+                context.getSystemService(Context.NOTIFICATION_SERVICE)
+                    as NotificationManager
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "TTS Media Controls",
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = "Text-to-speech playback controls"
+                setShowBadge(false)
+            }
+            manager.createNotificationChannel(channel)
+        }
     }
 }
