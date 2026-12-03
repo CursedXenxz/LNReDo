@@ -250,6 +250,11 @@ export interface ChapterReaderSettings {
      * switching engines keeps both selections.
      */
     onlineVoice?: { shortName: string; name: string; locale: string };
+    /**
+     * Selected Offline Bengali speaker (0-15), stored apart from the
+     * device and online selections so switching engines keeps all three.
+     */
+    offlineSpeaker?: number;
     rate?: number;
     pitch?: number;
     autoPageAdvance?: boolean;

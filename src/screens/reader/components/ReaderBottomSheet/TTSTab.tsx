@@ -34,6 +34,17 @@ import {
   onlineSelectionAsTtsVoice,
   onlineVoiceAsTtsVoice,
 } from '@services/onlineTts';
+import {
+  deleteVoice,
+  downloadVoice,
+  getVoiceDownloadSize,
+  isOfflineTtsEngine,
+  isVoiceDownloaded,
+  OFFLINE_SPEAKERS,
+  OFFLINE_TTS_ENGINE,
+  offlineSpeakerAsTtsVoice,
+} from '@services/offlineTts';
+import { addVoiceDownloadProgressListener } from '@modules/offline-tts';
 import { parseCustomBracketPairs } from '../../utils/ttsQueue';
 import { useChapterContext } from '../../ChapterContext';
 import ReaderSheetPreferenceItem from './ReaderSheetPreferenceItem';
@@ -669,7 +680,7 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
       );
       setEngines(
         Platform.OS === 'android'
-          ? [...deviceEngines, ONLINE_TTS_ENGINE]
+          ? [...deviceEngines, ONLINE_TTS_ENGINE, OFFLINE_TTS_ENGINE]
           : deviceEngines,
       );
     });
@@ -678,7 +689,55 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
   // Voices belong to a specific engine, so refetch whenever it changes.
   const engineName = tts?.engine?.name;
   const onlineSelected = isOnlineTtsEngine(engineName);
+  const offlineSelected = isOfflineTtsEngine(engineName);
+  // Offline Bengali voice package state: null = still checking.
+  const [offlineDownloaded, setOfflineDownloaded] = useState<boolean | null>(
+    null,
+  );
+  const [offlineProgress, setOfflineProgress] = useState<number | null>(null);
+  const [offlineSizeMb, setOfflineSizeMb] = useState<number | null>(null);
+
   useEffect(() => {
+    if (!offlineSelected) {
+      return;
+    }
+    isVoiceDownloaded()
+      .then(setOfflineDownloaded)
+      .catch(() => setOfflineDownloaded(false));
+    getVoiceDownloadSize()
+      .then(bytes => setOfflineSizeMb(Math.round(bytes / 1_000_000)))
+      .catch(() => setOfflineSizeMb(null));
+  }, [offlineSelected]);
+
+  const handleOfflineDownload = useCallback(() => {
+    setOfflineProgress(0);
+    const subscription = addVoiceDownloadProgressListener(progress => {
+      if (progress.totalBytes > 0) {
+        setOfflineProgress(progress.downloadedBytes / progress.totalBytes);
+      }
+    });
+    downloadVoice()
+      .then(() => setOfflineDownloaded(true))
+      .catch(() => setOfflineDownloaded(false))
+      .finally(() => {
+        subscription.remove();
+        setOfflineProgress(null);
+      });
+  }, []);
+
+  const handleOfflineDelete = useCallback(() => {
+    deleteVoice()
+      .then(() => setOfflineDownloaded(false))
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (isOfflineTtsEngine(engineName)) {
+      // The speaker list is fixed, but it is delivered the same async way
+      // as the other engines' voice lists.
+      void Promise.resolve(OFFLINE_SPEAKERS).then(setVoices);
+      return;
+    }
     if (isOnlineTtsEngine(engineName)) {
       getOnlineVoices()
         .then(res => {
@@ -709,6 +768,17 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
 
   const handleVoiceSelect = useCallback(
     (voice?: TtsVoice) => {
+      if (offlineSelected) {
+        // Offline speakers live in their own slot so the device and
+        // online selections survive engine switches.
+        setChapterReaderSettings({
+          tts: {
+            ...tts,
+            offlineSpeaker: voice ? Number(voice.identifier) : 0,
+          },
+        });
+        return;
+      }
       if (onlineSelected) {
         // Online voices live in their own slot so the device voice
         // selection survives engine switches.
@@ -729,7 +799,7 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
       }
       setChapterReaderSettings({ tts: { ...tts, voice } });
     },
-    [tts, setChapterReaderSettings, onlineSelected],
+    [tts, setChapterReaderSettings, onlineSelected, offlineSelected],
   );
 
   const voiceLanguages = useMemo(() => {
@@ -746,7 +816,9 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
     voiceLanguage === null
       ? undefined
       : voiceLanguage ??
-        (onlineSelected
+        (offlineSelected
+          ? 'bn'
+          : onlineSelected
           ? tts?.onlineVoice?.locale?.split('-')[0]
           : tts?.voice?.language?.split('-')[0]);
 
@@ -828,6 +900,43 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
                       title="Engine"
                       description={tts?.engine?.label || 'System default'}
                       onPress={() => setEngineModalVisible(true)}
+                      right="chevron-right"
+                      theme={theme}
+                    />
+                  )}
+                </>
+              ) : null}
+
+              {offlineSelected ? (
+                <>
+                  <List.SubHeader theme={theme}>
+                    Offline Bengali Voice
+                  </List.SubHeader>
+                  {offlineDownloaded === true ? (
+                    <List.Item
+                      title="Delete voice"
+                      description="Downloaded — works without internet. Deleting frees the space it uses."
+                      onPress={handleOfflineDelete}
+                      right="chevron-right"
+                      theme={theme}
+                    />
+                  ) : (
+                    <List.Item
+                      title={
+                        offlineProgress !== null
+                          ? `Downloading… ${Math.round(offlineProgress * 100)}%`
+                          : 'Download voice'
+                      }
+                      description={
+                        offlineSizeMb
+                          ? `One-time download of about ${offlineSizeMb} MB. After that it works without internet.`
+                          : 'One-time download. After that it works without internet.'
+                      }
+                      onPress={
+                        offlineProgress !== null
+                          ? undefined
+                          : handleOfflineDownload
+                      }
                       right="chevron-right"
                       theme={theme}
                     />
@@ -931,7 +1040,10 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
                       numberOfLines={1}
                       style={[styles.dropdownValue, { color: theme.onSurface }]}
                     >
-                      {onlineSelected
+                      {offlineSelected
+                        ? offlineSpeakerAsTtsVoice(tts?.offlineSpeaker ?? 0)
+                            .name
+                        : onlineSelected
                         ? tts?.onlineVoice?.name ?? DEFAULT_ONLINE_VOICE.name
                         : tts?.voice?.name || 'System default'}
                     </Text>
@@ -1096,7 +1208,9 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
         voices={voices}
         onSelect={handleVoiceSelect}
         currentVoice={
-          onlineSelected
+          offlineSelected
+            ? offlineSpeakerAsTtsVoice(tts?.offlineSpeaker ?? 0)
+            : onlineSelected
             ? tts?.onlineVoice
               ? onlineSelectionAsTtsVoice(tts.onlineVoice)
               : undefined

@@ -15,6 +15,10 @@ import { useBatteryLevel } from 'react-native-device-info';
 import { useTtsSession } from '@screens/reader/hooks/useTtsSession';
 import type { TtsSettings } from '@modules/nitro-tts';
 import { DEFAULT_ONLINE_VOICE, isOnlineTtsEngine } from '@services/onlineTts';
+import {
+  DEFAULT_OFFLINE_SPEAKER,
+  isOfflineTtsEngine,
+} from '@services/offlineTts';
 import { dummyHTML } from '@screens/settings/SettingsCustomCodeScreen/Components/dummies';
 
 type WebViewPostEvent = {
@@ -31,7 +35,16 @@ type SettingsReaderWebViewProps = {
 const toNativeTtsSettings = (
   settings: ChapterReaderSettings['tts'],
 ): TtsSettings =>
-  isOnlineTtsEngine(settings?.engine?.name)
+  isOfflineTtsEngine(settings?.engine?.name)
+    ? {
+        engineName: settings?.engine?.name,
+        voiceIdentifier: String(
+          settings?.offlineSpeaker ?? DEFAULT_OFFLINE_SPEAKER,
+        ),
+        rate: settings?.rate ?? 1,
+        pitch: settings?.pitch ?? 1,
+      }
+    : isOnlineTtsEngine(settings?.engine?.name)
     ? {
         engineName: settings?.engine?.name,
         voiceIdentifier:

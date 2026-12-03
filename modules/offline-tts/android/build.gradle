@@ -1,0 +1,74 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.offlinetts'
+version = '0.1.0'
+
+repositories {
+  flatDir {
+    dirs 'libs'
+  }
+}
+
+android {
+  namespace "expo.modules.offlinetts"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+}
+
+// The on-device speech engine ships as a single Android library archive
+// (~56 MB, four ABIs) — too large to keep in this repository, so it is
+// fetched from its official release at build time and verified against
+// the pinned checksum before the build uses it.
+def sherpaAarName = 'sherpa-onnx-1.12.38.aar'
+def sherpaAarFile = new File(projectDir, "libs/${sherpaAarName}")
+def sherpaAarSha256 =
+  '7a56a5c99c5c1d8ed77aa76bad9f0f306852412eb117d58fefe044bd8cdb18a6'
+
+tasks.register('downloadSherpaAar') {
+  outputs.file(sherpaAarFile)
+  onlyIf { !sherpaAarFile.exists() }
+  doLast {
+    sherpaAarFile.parentFile.mkdirs()
+    def tmp = new File(projectDir, "libs/${sherpaAarName}.tmp")
+    def url = new URL(
+      'https://github.com/k2-fsa/sherpa-onnx/releases/download/' +
+        "v1.12.38/${sherpaAarName}")
+    url.withInputStream { input ->
+      tmp.withOutputStream { output -> output << input }
+    }
+    def digest = java.security.MessageDigest.getInstance('SHA-256')
+    tmp.withInputStream { input ->
+      def buffer = new byte[8192]
+      int read
+      while ((read = input.read(buffer)) != -1) {
+        digest.update(buffer, 0, read)
+      }
+    }
+    def actual = digest.digest().encodeHex().toString()
+    if (actual != sherpaAarSha256) {
+      tmp.delete()
+      throw new GradleException(
+        "Checksum mismatch for ${sherpaAarName}: ${actual}")
+    }
+    tmp.renameTo(sherpaAarFile)
+  }
+}
+
+tasks.named('preBuild') {
+  dependsOn('downloadSherpaAar')
+}
+
+dependencies {
+  implementation(name: 'sherpa-onnx-1.12.38', ext: 'aar')
+  // Tar + bzip2 extraction for the voice package's speech data archive.
+  implementation 'org.apache.commons:commons-compress:1.27.1'
+  testImplementation 'junit:junit:4.13.2'
+}

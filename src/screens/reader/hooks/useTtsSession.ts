@@ -12,10 +12,19 @@ import {
 } from '@modules/nitro-tts';
 import { isOnlineTtsEngine } from '@services/onlineTts';
 import { OnlineTtsSession } from '@services/onlineTts/session';
+import { isOfflineTtsEngine } from '@services/offlineTts';
+import { OfflineTtsSession } from '@services/offlineTts/session';
 
 type TtsCommand = 'next' | 'pause' | 'play' | 'previous' | 'replay' | 'stop';
 
-type TtsBackend = 'native' | 'online';
+type TtsBackend = 'native' | 'online' | 'offline';
+
+const backendForEngine = (engineName?: string): TtsBackend =>
+  isOnlineTtsEngine(engineName)
+    ? 'online'
+    : isOfflineTtsEngine(engineName)
+    ? 'offline'
+    : 'native';
 
 const initialProgress: TtsProgress = {
   index: 0,
@@ -61,6 +70,7 @@ export const useTtsSession = () => {
   const sessionRef = useRef<TtsSession | null>(null);
   const sessionPromiseRef = useRef<Promise<TtsSession> | null>(null);
   const onlineSessionRef = useRef<OnlineTtsSession | null>(null);
+  const offlineSessionRef = useRef<OfflineTtsSession | null>(null);
   const subscriptionsRef = useRef<{ remove(): void }[]>([]);
   const mountedRef = useRef(true);
   const ownerRef = useRef({});
@@ -165,6 +175,55 @@ export const useTtsSession = () => {
     return onlineSessionRef.current;
   }, []);
 
+  const ensureOfflineSession = useCallback((): OfflineTtsSession => {
+    if (!offlineSessionRef.current) {
+      const session = new OfflineTtsSession();
+      offlineSessionRef.current = session;
+      const owner = ownerRef.current;
+      const ifOwner =
+        <T>(update: (value: T) => void) =>
+        (value: T) => {
+          if (ownsSpeech(owner) && activeBackendRef.current === 'offline') {
+            update(value);
+          }
+        };
+      subscriptionsRef.current = [
+        ...subscriptionsRef.current,
+        session.addOnStateChangedListener(
+          ifOwner((value: TtsPlaybackState) => {
+            stateRef.current = value;
+            setState(value);
+          }),
+        ),
+        session.addOnProgressChangedListener(
+          ifOwner((value: TtsProgress) => {
+            progressRef.current = value;
+            setProgress(value);
+          }),
+        ),
+        session.addOnErrorListener(message => {
+          if (!ownsSpeech(owner) || activeBackendRef.current !== 'offline') {
+            return;
+          }
+          void tryFallbackRef.current?.(message);
+        }),
+        session.addOnSleepTimerChangedListener(ifOwner(setSleepTimerState)),
+      ];
+    }
+    return offlineSessionRef.current;
+  }, []);
+
+  /** Silences one backend without touching the others. */
+  const stopBackend = useCallback(async (backend: TtsBackend) => {
+    if (backend === 'online') {
+      await onlineSessionRef.current?.stop();
+    } else if (backend === 'offline') {
+      await offlineSessionRef.current?.stop();
+    } else if (sessionRef.current) {
+      await sessionRef.current.stop();
+    }
+  }, []);
+
   const run = useCallback(
     async (
       operation: (session: TtsSession) => Promise<void>,
@@ -177,6 +236,8 @@ export const useTtsSession = () => {
         setError(null);
         if (backend === 'online') {
           await operation(ensureOnlineSession() as unknown as TtsSession);
+        } else if (backend === 'offline') {
+          await operation(ensureOfflineSession() as unknown as TtsSession);
         } else {
           await operation(await ensureSession());
         }
@@ -186,21 +247,19 @@ export const useTtsSession = () => {
         return false;
       }
     },
-    [ensureSession, ensureOnlineSession],
+    [ensureSession, ensureOnlineSession, ensureOfflineSession],
   );
 
   /**
-   * Online synthesis failed: reload the same queue on the device engine at
-   * the current paragraph and keep reading. Runs at most once per load.
+   * A synthetic engine (online or offline) failed: reload the same queue
+   * on the device engine at the current paragraph and keep reading. Runs
+   * at most once per load.
    */
   const tryFallback = useCallback(
     async (message: string) => {
       const lastLoad = lastLoadRef.current;
-      if (
-        !lastLoad ||
-        fallenBackRef.current ||
-        activeBackendRef.current !== 'online'
-      ) {
+      const failedBackend = activeBackendRef.current;
+      if (!lastLoad || fallenBackRef.current || failedBackend === 'native') {
         setError(message);
         return;
       }
@@ -219,7 +278,7 @@ export const useTtsSession = () => {
         pitch: 1,
       };
       activeBackendRef.current = 'native';
-      await onlineSessionRef.current?.stop();
+      await stopBackend(failedBackend);
       const succeeded = await run(async session => {
         await session.load(
           lastLoad.queue.map((text, index) => ({
@@ -237,13 +296,17 @@ export const useTtsSession = () => {
       }, 'native');
       if (succeeded) {
         setError(
-          'Online TTS is unavailable, so the device voice is being used instead.',
+          failedBackend === 'offline'
+            ? message.includes('downloaded first')
+              ? 'The Offline Bengali voice needs to be downloaded first, so the device voice is being used instead.'
+              : 'Offline Bengali voice is unavailable, so the device voice is being used instead.'
+            : 'Online TTS is unavailable, so the device voice is being used instead.',
         );
       } else {
         setError(message);
       }
     },
-    [run],
+    [run, stopBackend],
   );
   useEffect(() => {
     tryFallbackRef.current = tryFallback;
@@ -266,31 +329,25 @@ export const useTtsSession = () => {
         setError('No readable paragraphs were found in this chapter.');
         return false;
       }
-      const backend: TtsBackend = isOnlineTtsEngine(settings.engineName)
-        ? 'online'
-        : 'native';
+      const backend: TtsBackend = backendForEngine(settings.engineName);
       const loadGeneration = ++loadGenerationRef.current;
       takeSpeech(ownerRef.current);
       lastLoadRef.current = {
         queue,
         metadata,
         options: { expectContinuation: options.expectContinuation },
-        // Online loads fall back to the system default device voice
-        // unless the caller named a specific one.
+        // Synthetic-engine loads fall back to the system default device
+        // voice unless the caller named a specific one.
         fallbackSettings:
           options.fallbackSettings ??
-          (backend === 'online'
+          (backend !== 'native'
             ? { rate: settings.rate, pitch: settings.pitch }
             : undefined),
       };
       fallenBackRef.current = false;
       if (backend !== activeBackendRef.current) {
         // Silence the other backend before this one takes over.
-        if (activeBackendRef.current === 'online') {
-          await onlineSessionRef.current?.stop();
-        } else if (sessionRef.current) {
-          await sessionRef.current.stop();
-        }
+        await stopBackend(activeBackendRef.current);
         activeBackendRef.current = backend;
       }
       let completed = false;
@@ -316,7 +373,7 @@ export const useTtsSession = () => {
       }, backend);
       return succeeded && completed;
     },
-    [run],
+    [run, stopBackend],
   );
 
   const loadAndPlay = useCallback(
@@ -369,9 +426,7 @@ export const useTtsSession = () => {
 
   const updateSettings = useCallback(
     (settings: TtsSettings) => {
-      const backend: TtsBackend = isOnlineTtsEngine(settings.engineName)
-        ? 'online'
-        : 'native';
+      const backend: TtsBackend = backendForEngine(settings.engineName);
       if (backend === activeBackendRef.current) {
         void run(session => session.updateSettings(settings), backend);
         return;
@@ -390,11 +445,7 @@ export const useTtsSession = () => {
               Math.max(0, lastLoad.queue.length - 1),
             )
           : 0;
-        if (activeBackendRef.current === 'online') {
-          await onlineSessionRef.current?.stop();
-        } else if (sessionRef.current) {
-          await sessionRef.current.stop();
-        }
+        await stopBackend(activeBackendRef.current);
         activeBackendRef.current = backend;
         fallenBackRef.current = false;
         if (!lastLoad) {
@@ -403,7 +454,7 @@ export const useTtsSession = () => {
         lastLoadRef.current = {
           ...lastLoad,
           fallbackSettings:
-            backend === 'online'
+            backend !== 'native'
               ? { rate: settings.rate, pitch: settings.pitch }
               : undefined,
         };
@@ -424,7 +475,7 @@ export const useTtsSession = () => {
         }, backend);
       })();
     },
-    [run],
+    [run, stopBackend],
   );
 
   const setSleepTimer = useCallback(
@@ -467,12 +518,16 @@ export const useTtsSession = () => {
         if (onlineSessionRef.current) {
           void onlineSessionRef.current.stop();
         }
+        if (offlineSessionRef.current) {
+          void offlineSessionRef.current.stop();
+        }
       }
       if (speechOwner === owner) {
         speechOwner = null;
       }
       sessionRef.current = null;
       onlineSessionRef.current = null;
+      offlineSessionRef.current = null;
     };
   }, [ensureSession]);
 

@@ -6,6 +6,7 @@ import {
   type TtsSession,
 } from '@modules/nitro-tts';
 import OnlineTts from '@modules/online-tts';
+import OfflineTts from '@modules/offline-tts';
 import { useTtsSession } from '../useTtsSession';
 
 const createDeferred = <T>() => {
@@ -314,6 +315,65 @@ describe('useTtsSession', () => {
       await waitFor(() => expect(session.play).toHaveBeenCalledTimes(1));
       expect(result.current.error).toBe(
         'Online TTS is unavailable, so the device voice is being used instead.',
+      );
+    });
+  });
+
+  describe('offline engine', () => {
+    it('falls back to the device engine and says the voice needs downloading first', async () => {
+      jest
+        .mocked(OfflineTts.synthesize)
+        .mockRejectedValue(
+          new Error('The Offline Bengali voice needs to be downloaded first.'),
+        );
+      const { result } = renderHook(useTtsSession);
+      const session = await getNativeSession();
+
+      await act(async () => {
+        await result.current.loadAndPlay(
+          ['First paragraph', 'Second paragraph'],
+          0,
+          { novelName: 'Novel', chapterName: 'Chapter' },
+          {
+            engineName: 'offline-bengali',
+            voiceIdentifier: '0',
+            rate: 1,
+            pitch: 1,
+          },
+        );
+      });
+
+      await waitFor(() => expect(session.load).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(session.play).toHaveBeenCalledTimes(1));
+      expect(result.current.error).toBe(
+        'The Offline Bengali voice needs to be downloaded first, so the device voice is being used instead.',
+      );
+    });
+
+    it('falls back with the unavailable message for other offline failures', async () => {
+      jest
+        .mocked(OfflineTts.synthesize)
+        .mockRejectedValue(new Error('synthesis failed'));
+      const { result } = renderHook(useTtsSession);
+      const session = await getNativeSession();
+
+      await act(async () => {
+        await result.current.loadAndPlay(
+          ['First paragraph'],
+          0,
+          { novelName: 'Novel', chapterName: 'Chapter' },
+          {
+            engineName: 'offline-bengali',
+            voiceIdentifier: '0',
+            rate: 1,
+            pitch: 1,
+          },
+        );
+      });
+
+      await waitFor(() => expect(session.load).toHaveBeenCalledTimes(1));
+      expect(result.current.error).toBe(
+        'Offline Bengali voice is unavailable, so the device voice is being used instead.',
       );
     });
   });

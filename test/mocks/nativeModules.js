@@ -124,13 +124,27 @@ jest.mock('@modules/online-tts', () => ({
   __esModule: true,
   default: {
     fetchVoices: jest.fn().mockResolvedValue('[]'),
+    synthesize: jest.fn().mockResolvedValue({
+      path: '/cache/online_tts/test.mp3',
+      boundaries: [],
+    }),
+  },
+}));
+
+jest.mock('@modules/offline-tts', () => ({
+  __esModule: true,
+  default: {
+    isVoiceDownloaded: jest.fn().mockResolvedValue(false),
+    voiceDownloadSize: jest.fn().mockResolvedValue(84041083),
+    downloadVoice: jest.fn().mockResolvedValue(undefined),
+    deleteVoice: jest.fn().mockResolvedValue(undefined),
     synthesize: jest
       .fn()
-      .mockResolvedValue({
-        path: '/cache/online_tts/test.mp3',
-        boundaries: [],
-      }),
+      .mockResolvedValue({ path: '/cache/offline_tts/test.wav' }),
   },
+  addVoiceDownloadProgressListener: jest
+    .fn()
+    .mockReturnValue({ remove: jest.fn() }),
 }));
 
 jest.mock('@lodev09/react-native-true-sheet', () =>
