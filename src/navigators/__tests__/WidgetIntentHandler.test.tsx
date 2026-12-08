@@ -106,6 +106,15 @@ describe('WidgetIntentHandler', () => {
       });
     });
 
+    it('parses lnredo:// widget links as well as legacy lnreader:// ones', () => {
+      expect(parseWidgetUrl('lnredo://widget/library')).toEqual({
+        target: 'library',
+        params: {},
+      });
+      expect(isWidgetUrl('lnredo://widget/library')).toBe(true);
+      expect(isWidgetUrl('lnreader://widget/library')).toBe(true);
+    });
+
     it('ignores URLs that did not come from a widget', () => {
       expect(isWidgetUrl('lnreader://repo/add?url=x')).toBe(false);
       expect(parseWidgetUrl('lnreader://repo/add?url=x')).toBeNull();

@@ -1,9 +1,9 @@
 {
   "expo": {
-    "version": "2.1.5",
+    "version": "1.0.0",
     "name": "LNReDo",
     "slug": "LNReDo",
-    "scheme": "lnredo",
+    "scheme": ["lnredo", "lnreader"],
     "icon": "./assets/native/ic_launcher.png",
     "plugins": [
       "./plugins/withAndroidCustomizations",
@@ -63,7 +63,7 @@
       "expo-image"
     ],
     "android": {
-      "versionCode": 4196357,
+      "versionCode": 4196358,
       "package": "com.lnredo.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/native/ic_launcher_foreground.png",

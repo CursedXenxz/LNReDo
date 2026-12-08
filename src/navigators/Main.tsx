@@ -114,7 +114,9 @@ const MainNavigator = () => {
         fonts: DefaultTheme.fonts,
       }}
       linking={{
-        prefixes: ['lnreader://'],
+        // Both schemes: lnredo:// is ours; lnreader:// keeps plugin-repo
+        // "add repository" links working.
+        prefixes: ['lnredo://', 'lnreader://'],
         // Widget taps are routed by WidgetIntentHandler.
         filter: url => !isWidgetUrl(url),
         config: {

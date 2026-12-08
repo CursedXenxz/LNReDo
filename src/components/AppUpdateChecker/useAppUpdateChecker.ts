@@ -33,8 +33,8 @@ interface ParsedVersion {
   lnredoBuild?: number;
 }
 
-// LNReDo releases are published as prereleases, so GitHub's
-// /releases/latest endpoint cannot be used here: it excludes them.
+// Use the releases list rather than /releases/latest so legacy
+// prerelease builds are considered alongside current releases.
 const RELEASES_URL =
   'https://api.github.com/repos/CursedXenxz/LNReDo/releases?per_page=20';
 const LAST_UPDATE_CHECK_KEY = 'LAST_UPDATE_CHECK';
@@ -55,6 +55,16 @@ const parseVersion = (version: string): ParsedVersion | undefined => {
 };
 
 const compareVersions = (a: ParsedVersion, b: ParsedVersion): number => {
+  // LNReDo 1.0.0 started its own version line. Legacy builds carried an
+  // -lnredo.N suffix on the original app's version (e.g. 2.1.5-lnredo.10);
+  // every plain version on the new line is newer than any legacy build,
+  // even though 1.0.0 is numerically below 2.1.5.
+  const epochA = a.lnredoBuild === undefined ? 1 : 0;
+  const epochB = b.lnredoBuild === undefined ? 1 : 0;
+  if (epochA !== epochB) {
+    return epochA - epochB;
+  }
+
   for (let i = 0; i < a.base.length; i++) {
     if (a.base[i] !== b.base[i]) {
       return a.base[i] - b.base[i];

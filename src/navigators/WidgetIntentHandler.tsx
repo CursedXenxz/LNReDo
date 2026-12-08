@@ -11,21 +11,27 @@ import { getRandomLibraryNovelFromDb } from '@database/queries/WidgetQueries';
 import { scheduleWidgetSync, syncWidgets } from '@services/widgets';
 import { navigationRef } from './ShareIntentHandler';
 
-const WIDGET_URL_PREFIX = 'lnreader://widget/';
+// Widgets emit lnredo:// links; lnreader:// is still accepted so widgets
+// placed by older builds keep working.
+const WIDGET_URL_PREFIXES = ['lnredo://widget/', 'lnreader://widget/'];
 
-export const isWidgetUrl = (url: string) => url.startsWith(WIDGET_URL_PREFIX);
+const widgetUrlPrefix = (url: string) =>
+  WIDGET_URL_PREFIXES.find(prefix => url.startsWith(prefix));
+
+export const isWidgetUrl = (url: string) => widgetUrlPrefix(url) !== undefined;
 
 export interface WidgetLink {
   target: string;
   params: Record<string, string>;
 }
 
-/** Parses `lnreader://widget/<target>?a=1`. RN's URL polyfill lacks searchParams. */
+/** Parses `lnredo://widget/<target>?a=1`. RN's URL polyfill lacks searchParams. */
 export const parseWidgetUrl = (url: string): WidgetLink | null => {
-  if (!isWidgetUrl(url)) {
+  const prefix = widgetUrlPrefix(url);
+  if (!prefix) {
     return null;
   }
-  const [path, query = ''] = url.slice(WIDGET_URL_PREFIX.length).split('?');
+  const [path, query = ''] = url.slice(prefix.length).split('?');
   const target = path.replace(/\/+$/, '');
   if (!target) {
     return null;

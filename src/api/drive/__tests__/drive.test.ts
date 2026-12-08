@@ -71,14 +71,16 @@ describe('Google Drive API', () => {
     expect(secondUrl.searchParams.get('q')).not.toContain('pageToken');
   });
 
-  it('lists backups from every LNReader root without a full-text marker', async () => {
+  it('lists backups from LNReDo and legacy LNReader roots without a full-text marker', async () => {
     mockFetch
       .mockResolvedValueOnce(
         jsonResponse({
-          files: [
-            folder('root-a', 'LNReader', '2025-01-01'),
-            folder('root-b', 'LNReader', '2025-06-01'),
-          ],
+          files: [folder('root-a', 'LNReDo', '2025-01-01')],
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          files: [folder('root-b', 'LNReader', '2025-06-01')],
         }),
       )
       .mockResolvedValueOnce(
@@ -99,7 +101,9 @@ describe('Google Drive API', () => {
     for (let i = 0; i < mockFetch.mock.calls.length; i++) {
       expect(queryOf(i)).not.toContain('fullText');
     }
-    expect(queryOf(1)).toContain("'root-a' in parents");
-    expect(queryOf(2)).toContain("'root-b' in parents");
+    expect(queryOf(0)).toContain("name = 'LNReDo'");
+    expect(queryOf(1)).toContain("name = 'LNReader'");
+    expect(queryOf(2)).toContain("'root-a' in parents");
+    expect(queryOf(3)).toContain("'root-b' in parents");
   });
 });

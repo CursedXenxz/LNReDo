@@ -65,7 +65,7 @@
     "recreateDBIndexesToast": "Recreated DB indexes",
     "recreateDBIndexesDialogTitle": "All DB indexes will be recreated.\nThis may take a while.",
     "recreateDBIndexesDesc": "Recreates DB indexes. This may improve performance on slower devices.",
-    "restartRequired": "Restart LNReader to apply this change.",
+    "restartRequired": "Restart LNReDo to apply this change.",
     "shareCrashLogs": "Share crash logs",
     "shareCrashLogsDescription": "Create a diagnostic report with app, device, plugin, exception, and app-accessible logcat information.",
     "shareCrashLogsFailed": "Failed to create crash logs."
@@ -204,7 +204,7 @@
       "backupInterruped": "Drive Backup Interrupted",
       "googleDriveBackup": "Google Drive Backup",
       "loadBackupsFailed": "Couldn't load backups: %{error}",
-      "permissionRequired": "Google Drive access is required. Sign in again and allow LNReader to access its Drive files.",
+      "permissionRequired": "Google Drive access is required. Sign in again and allow LNReDo to access its Drive files.",
       "prepareFailed": "Couldn't create the backup folder: %{error}",
       "restore": "Drive Restore",
       "restoreInterruped": "Drive Restore Interrupted",
@@ -214,7 +214,7 @@
     "googeDriveDesc": "Backup to your Google Drive",
     "invalidBackupFolder": "Invalid backup folder",
     "localBackup": "Local Backup",
-    "unsupportedBackupFormat": "This backup was made by a newer or unsupported version of LNReader and cannot be restored.",
+    "unsupportedBackupFormat": "This backup was made by a newer or unsupported version of LNReDo and cannot be restored.",
     "noBackupFound": "No backup found",
     "options": {
       "title": "Backup contents",
@@ -345,7 +345,7 @@
   "repositories": {
     "disable": "Disable",
     "disableTitle": "Disable repository?",
-    "disableWarning": "LNReader will stop checking %{name}. Its plugins will be hidden unless another enabled repository provides them. Installed plugins will remain installed.",
+    "disableWarning": "LNReDo will stop checking %{name}. Its plugins will be hidden unless another enabled repository provides them. Installed plugins will remain installed.",
     "emptyMsg": "You have no repositories. Add your first plugin repository to get started.",
     "toggle": "Toggle %{name} repository"
   },
@@ -1060,9 +1060,9 @@
     "incognitoDesc": "Reading history is hidden"
   },
   "appLock": {
-    "locked": "LNReader is locked",
+    "locked": "LNReDo is locked",
     "unlock": "Unlock",
-    "unlockPrompt": "Unlock LNReader",
+    "unlockPrompt": "Unlock LNReDo",
     "disabledNoDeviceLock": "App lock was turned off because your device no longer has a screen lock"
   }
 }

@@ -1,6 +1,6 @@
 {
-  "name": "lnreader",
-  "version": "2.1.5",
+  "name": "lnredo",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev:android:release": "pnpm run generate:env:release && npx expo run:android --variant release",

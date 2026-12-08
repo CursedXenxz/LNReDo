@@ -162,7 +162,7 @@ const ExportNovelAsEpubButton: React.FC<ExportNovelAsEpubButtonProps> = ({
             coverPath: novel.cover || '',
             description: novel.summary || '',
             author: novel.author || '',
-            bookId: `urn:lnreader:${novel.pluginId}:${novel.id}`,
+            bookId: `urn:lnredo:${novel.pluginId}:${novel.id}`,
             stylesheet:
               (options.useAppTheme ? appThemeStylesheet : '') +
               (options.useCustomCSS ? customStylesheet : ''),

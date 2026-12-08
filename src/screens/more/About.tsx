@@ -60,18 +60,6 @@ const AboutScreen = ({ navigation }: AboutScreenProps) => {
           />
           <List.Divider theme={theme} />
           <List.Item
-            title={getString('aboutScreen.website')}
-            description="https://lnreader.app"
-            onPress={() => Linking.openURL('https://lnreader.app')}
-            theme={theme}
-          />
-          <List.Item
-            title={getString('aboutScreen.discord')}
-            description="https://discord.gg/QdcWN4MD63"
-            onPress={() => Linking.openURL('https://discord.gg/QdcWN4MD63')}
-            theme={theme}
-          />
-          <List.Item
             title={getString('aboutScreen.github')}
             description="https://github.com/CursedXenxz/LNReDo"
             onPress={() =>
@@ -81,17 +69,11 @@ const AboutScreen = ({ navigation }: AboutScreenProps) => {
           />
           <List.Item
             title={getString('aboutScreen.plugins')}
-            description="https://github.com/lnreader/lnreader-plugins"
+            description="https://github.com/CursedXenxz/cursed-bangla-plugins"
             onPress={() =>
-              Linking.openURL('https://github.com/lnreader/lnreader-plugins')
-            }
-            theme={theme}
-          />
-          <List.Item
-            title={getString('aboutScreen.helpTranslate')}
-            description="https://crowdin.com/project/lnreader"
-            onPress={() =>
-              Linking.openURL('https://crowdin.com/project/lnreader')
+              Linking.openURL(
+                'https://github.com/CursedXenxz/cursed-bangla-plugins',
+              )
             }
             theme={theme}
           />

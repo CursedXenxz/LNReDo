@@ -2,17 +2,23 @@ import { getString } from '@i18n/translations';
 import sanitizeHtml from 'sanitize-html';
 
 const PLUGIN_ISSUE_REPORT_URL =
+  'https://github.com/CursedXenxz/LNReDo/issues/new';
+// Chapter HTML cached by older builds may still carry the old report link.
+const LEGACY_PLUGIN_ISSUE_REPORT_URL =
   'https://github.com/lnreader/lnreader-plugins/issues/new';
 
 /** Custom scheme intercepted by the reader WebView to re-fetch the chapter. */
-export const CHAPTER_REFRESH_URL = 'lnreader://refresh-chapter';
+export const CHAPTER_REFRESH_URL = 'lnredo://refresh-chapter';
+const LEGACY_CHAPTER_REFRESH_URL = 'lnreader://refresh-chapter';
 
 export const isPluginIssueReportUrl = (url: string): boolean =>
   url === PLUGIN_ISSUE_REPORT_URL ||
-  url.startsWith(`${PLUGIN_ISSUE_REPORT_URL}?`);
+  url.startsWith(`${PLUGIN_ISSUE_REPORT_URL}?`) ||
+  url === LEGACY_PLUGIN_ISSUE_REPORT_URL ||
+  url.startsWith(`${LEGACY_PLUGIN_ISSUE_REPORT_URL}?`);
 
 export const isChapterRefreshUrl = (url: string): boolean =>
-  url === CHAPTER_REFRESH_URL;
+  url === CHAPTER_REFRESH_URL || url === LEGACY_CHAPTER_REFRESH_URL;
 
 const htmlEntities = {
   '&': '&amp;',

@@ -76,6 +76,9 @@ describe('sanitizeChapterText', () => {
       }),
     );
     expect(result).toContain(
+      'https://github.com/CursedXenxz/LNReDo/issues/new?',
+    );
+    expect(result).toContain(
       'template=report_issue.yml&amp;title=%5Bplugin.test%5D%20Empty%20chapter%3A%20A%20%3CNovel%3E%20%E2%80%94%20Chapter%201%20%26%20%22After%22',
     );
     expect(result).toContain(CHAPTER_REFRESH_URL);
@@ -84,6 +87,12 @@ describe('sanitizeChapterText', () => {
 
 describe('isPluginIssueReportUrl', () => {
   it('only matches the plugin issue form', () => {
+    expect(
+      isPluginIssueReportUrl(
+        'https://github.com/CursedXenxz/LNReDo/issues/new?template=report_issue.yml',
+      ),
+    ).toBe(true);
+    // Links baked into chapters cached by older builds still count.
     expect(
       isPluginIssueReportUrl(
         'https://github.com/lnreader/lnreader-plugins/issues/new?template=report_issue.yml',
@@ -100,6 +109,7 @@ describe('isPluginIssueReportUrl', () => {
 describe('isChapterRefreshUrl', () => {
   it('matches the refresh-chapter custom scheme', () => {
     expect(isChapterRefreshUrl(CHAPTER_REFRESH_URL)).toBe(true);
+    expect(isChapterRefreshUrl('lnreader://refresh-chapter')).toBe(true);
     expect(isChapterRefreshUrl('lnreader://refresh-chapter?x=1')).toBe(false);
     expect(isChapterRefreshUrl('https://example.com')).toBe(false);
   });

@@ -4,11 +4,15 @@ Guidance for AI coding agents working in this repository.
 
 ## Project overview
 
-LNReader is a free, open-source light novel reader for Android, built with
-React Native (Expo) and TypeScript. Content is fetched at runtime by
-JavaScript "plugins" (per-source scrapers) rather than bundled with the app.
-Plugin _requests_ live in a separate repo, [lnreader-plugins](https://github.com/lnreader/lnreader-plugins);
-this repo is the reader app itself.
+LNReDo is a free, open-source light novel reader for Android, built with
+React Native (Expo) and TypeScript. It began as a fork of LNReader but is
+developed independently on its own version line (1.0.0 onwards); do not
+merge upstream LNReader changes unless the owner explicitly asks.
+Content is fetched at runtime by JavaScript "plugins" (per-source
+scrapers) rather than bundled with the app. Plugin repositories built for
+LNReader must keep working: both the `lnredo://` and `lnreader://` deep
+link schemes are supported (e.g. `lnreader://repo/add` add-repository
+links), and plugin APIs/formats stay compatible.
 
 ## Setup
 

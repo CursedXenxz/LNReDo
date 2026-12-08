@@ -42,9 +42,9 @@ const assetsUriPrefix = __DEV__
 
 const novel = {
   'artist': null,
-  'author': 'LNReader-kun',
+  'author': 'LNReDo-kun',
   'cover':
-    'file:///storage/emulated/0/Android/data/com.rajarsheechatterjee.LNReader/files/Novels/lightnovelcave/16/cover.png?1717862123181',
+    'file:///storage/emulated/0/Android/data/com.lnredo.app/files/Novels/lightnovelcave/16/cover.png?1717862123181',
   'genres': 'Action,Hero',
   'id': 16,
   'inLibrary': 1,
