@@ -70,13 +70,15 @@ const SourceRow = memo(
             style={[styles.name, { color: theme.onSurface }]}
           >
             {plugin.name}
-            {isNsfwPlugin(plugin) ? '  18+' : ''}
           </Text>
           <Text
             numberOfLines={1}
             style={[styles.description, { color: theme.onSurfaceVariant }]}
           >
             {getLocaleLanguageName(plugin.lang)}
+            {isNsfwPlugin(plugin) ? (
+              <Text style={{ color: theme.error }}>{' · 18+'}</Text>
+            ) : null}
           </Text>
         </View>
       </View>
