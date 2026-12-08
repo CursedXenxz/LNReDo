@@ -2,13 +2,13 @@ const fs = require('fs');
 const path = require('path');
 
 const VERSION_PATTERN = /^(\d+)\.(\d+)\.(\d+)$/;
-const BUMP_TYPES = new Set(['major', 'minor', 'patch']);
+const BUMP_TYPES = new Set(['major', 'minor', 'patch', 'current']);
 
 const bumpType = process.argv[2]?.toLowerCase();
 
 if (!BUMP_TYPES.has(bumpType)) {
   console.error('Usage: node scripts/resolve-release-version.cjs <bump-type>');
-  console.error('Bump type must be one of: major, minor, patch');
+  console.error('Bump type must be one of: major, minor, patch, current');
   process.exit(1);
 }
 
@@ -33,8 +33,9 @@ if (bumpType === 'major') {
 } else if (bumpType === 'minor') {
   minor += 1;
   patch = 0;
-} else {
+} else if (bumpType === 'patch') {
   patch += 1;
 }
+// 'current' releases the version already committed (e.g. LNReDo 1.0.0).
 
 process.stdout.write(`${major}.${minor}.${patch}`);

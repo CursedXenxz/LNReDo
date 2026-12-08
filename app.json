@@ -63,7 +63,7 @@
       "expo-image"
     ],
     "android": {
-      "versionCode": 4196358,
+      "versionCode": 5200000,
       "package": "com.lnredo.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/native/ic_launcher_foreground.png",

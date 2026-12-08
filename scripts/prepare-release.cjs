@@ -3,13 +3,20 @@ const path = require('path');
 
 const VERSION_PATTERN = /^(\d+)\.(\d+)\.(\d+)$/;
 const MAX_MAJOR = 1023;
-const MAX_MINOR = 1023;
-const MAX_PATCH = 2047;
+const MAX_MINOR = 999;
+const MAX_PATCH = 999;
 const MAX_ANDROID_VERSION_CODE = 2100000000;
 
 const projectRoot = path.join(__dirname, '..');
 const packageJsonPath = path.join(projectRoot, 'package.json');
 const appJsonPath = path.join(projectRoot, 'app.json');
+const lnredoVersionPath = path.join(
+  projectRoot,
+  'src',
+  'utils',
+  'constants',
+  'lnredoVersion.ts',
+);
 const issueTemplatePaths = [
   path.join(projectRoot, '.github', 'ISSUE_TEMPLATE', 'report_issue.yml'),
   path.join(projectRoot, '.github', 'ISSUE_TEMPLATE', 'request_feature.yml'),
@@ -70,7 +77,10 @@ if (appJson.expo.version !== currentVersion) {
   process.exit(1);
 }
 
-const versionCode = major * 1024 * 2048 + minor * 2048 + patch;
+// LNReDo's own version-code scheme. The base keeps every 1.0.0+ build
+// above the legacy builds (last legacy versionCode was 4196371), so
+// Android always accepts it as an upgrade.
+const versionCode = 4200000 + major * 1000000 + minor * 1000 + patch;
 
 if (versionCode > MAX_ANDROID_VERSION_CODE) {
   console.error(
@@ -133,7 +143,16 @@ const issueTemplateUpdates = issueTemplatePaths.map(issueTemplatePath => {
   };
 });
 
+const lnredoVersionContent = fs.readFileSync(lnredoVersionPath, 'utf8');
+const nextLnredoVersionContent = replaceSingle(
+  lnredoVersionContent,
+  `export const LNREDO_VERSION = '${currentVersion}';`,
+  `export const LNREDO_VERSION = '${nextVersion}';`,
+  lnredoVersionPath,
+);
+
 fs.writeFileSync(packageJsonPath, nextPackageJsonContent, 'utf8');
+fs.writeFileSync(lnredoVersionPath, nextLnredoVersionContent, 'utf8');
 fs.writeFileSync(appJsonPath, nextAppJsonContent, 'utf8');
 
 for (const { issueTemplatePath, content } of issueTemplateUpdates) {

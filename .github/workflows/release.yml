@@ -13,6 +13,7 @@ on:
           - Patch
           - Minor
           - Major
+          - Current
 
 concurrency:
   group: release-android
@@ -101,6 +102,7 @@ jobs:
           if git diff --quiet -- \
             package.json \
             app.json \
+            src/utils/constants/lnredoVersion.ts \
             .github/ISSUE_TEMPLATE/report_issue.yml \
             .github/ISSUE_TEMPLATE/request_feature.yml; then
             CURRENT_VERSION="$(node -p "require('./package.json').version")"
@@ -116,6 +118,7 @@ jobs:
             git add \
               package.json \
               app.json \
+              src/utils/constants/lnredoVersion.ts \
               .github/ISSUE_TEMPLATE/report_issue.yml \
               .github/ISSUE_TEMPLATE/request_feature.yml
             git commit -m "chore: Release v$RELEASE_VERSION"
