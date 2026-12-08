@@ -8,6 +8,16 @@ import {
   ViewStyle,
 } from 'react-native';
 import { useTheme } from '@hooks/persisted';
+import { ThemeColors } from '@theme/types';
+
+export const getSwitchColors = (theme: ThemeColors) => ({
+  checkedThumbColor: theme.onPrimary,
+  checkedTrackColor: theme.primary,
+  checkedBorderColor: theme.primary,
+  uncheckedThumbColor: theme.outline,
+  uncheckedTrackColor: theme.surfaceVariant,
+  uncheckedBorderColor: theme.outline,
+});
 
 interface SwitchProps {
   accessible?: boolean;

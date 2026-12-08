@@ -45,19 +45,19 @@ const toNativeTtsSettings = (
         pitch: settings?.pitch ?? 1,
       }
     : isOnlineTtsEngine(settings?.engine?.name)
-    ? {
-        engineName: settings?.engine?.name,
-        voiceIdentifier:
-          settings?.onlineVoice?.shortName ?? DEFAULT_ONLINE_VOICE.shortName,
-        rate: settings?.rate ?? 1,
-        pitch: settings?.pitch ?? 1,
-      }
-    : {
-        engineName: settings?.engine?.name,
-        voiceIdentifier: settings?.voice?.identifier,
-        rate: settings?.rate ?? 1,
-        pitch: settings?.pitch ?? 1,
-      };
+      ? {
+          engineName: settings?.engine?.name,
+          voiceIdentifier:
+            settings?.onlineVoice?.shortName ?? DEFAULT_ONLINE_VOICE.shortName,
+          rate: settings?.rate ?? 1,
+          pitch: settings?.pitch ?? 1,
+        }
+      : {
+          engineName: settings?.engine?.name,
+          voiceIdentifier: settings?.voice?.identifier,
+          rate: settings?.rate ?? 1,
+          pitch: settings?.pitch ?? 1,
+        };
 
 const SettingsReaderWebView = ({
   customCSS,
@@ -249,7 +249,7 @@ const SettingsReaderWebView = ({
             break;
           }
           case 'console':
-            /* eslint-disable no-console */
+            /* oxlint-disable no-console */
             console.info(`[Console] ${JSON.stringify(event.msg, null, 2)}`);
         }
       }}

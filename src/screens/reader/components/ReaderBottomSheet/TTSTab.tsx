@@ -14,6 +14,7 @@ import {
   SegmentedControl,
   SegmentedControlOption,
   Slider,
+  SwitchItem,
 } from '@components';
 import { getLocales } from 'expo-localization';
 import { Tts, TtsEngine, TtsVoice } from '@modules/nitro-tts';
@@ -39,6 +40,7 @@ import {
   downloadVoice,
   getVoiceDownloadSize,
   isOfflineTtsEngine,
+  isOfflineTtsSupported,
   isVoiceDownloaded,
   OFFLINE_SPEAKERS,
   OFFLINE_TTS_ENGINE,
@@ -47,7 +49,6 @@ import {
 import { addVoiceDownloadProgressListener } from '@modules/offline-tts';
 import { parseCustomBracketPairs } from '../../utils/ttsQueue';
 import { useChapterContext } from '../../ChapterContext';
-import ReaderSheetPreferenceItem from './ReaderSheetPreferenceItem';
 
 const languageDisplayName = (code: string): string => {
   try {
@@ -674,16 +675,26 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
   // Online TTS is a synthetic extra engine, appended on Android where its
   // native module exists.
   useEffect(() => {
-    Tts.getEngines().then(res => {
-      const deviceEngines = [...res].sort((a, b) =>
-        a.label.localeCompare(b.label),
-      );
-      setEngines(
-        Platform.OS === 'android'
-          ? [...deviceEngines, ONLINE_TTS_ENGINE, OFFLINE_TTS_ENGINE]
-          : deviceEngines,
-      );
-    });
+    const offlineSupported =
+      Platform.OS === 'android'
+        ? isOfflineTtsSupported()
+        : Promise.resolve(false);
+    Promise.all([Tts.getEngines(), offlineSupported]).then(
+      ([res, canUseOffline]) => {
+        const deviceEngines = [...res].sort((a, b) =>
+          a.label.localeCompare(b.label),
+        );
+        setEngines(
+          Platform.OS === 'android'
+            ? [
+                ...deviceEngines,
+                ONLINE_TTS_ENGINE,
+                ...(canUseOffline ? [OFFLINE_TTS_ENGINE] : []),
+              ]
+            : deviceEngines,
+        );
+      },
+    );
   }, []);
 
   // Voices belong to a specific engine, so refetch whenever it changes.
@@ -815,12 +826,12 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
   const selectedLanguage =
     voiceLanguage === null
       ? undefined
-      : voiceLanguage ??
+      : (voiceLanguage ??
         (offlineSelected
           ? 'bn'
           : onlineSelected
-          ? tts?.onlineVoice?.locale?.split('-')[0]
-          : tts?.voice?.language?.split('-')[0]);
+            ? tts?.onlineVoice?.locale?.split('-')[0]
+            : tts?.voice?.language?.split('-')[0]));
 
   // The playback buttons drive the reader page's own TTS controls, so the
   // floating panel and this tab always control the same session.
@@ -860,7 +871,7 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
         <View style={styles.section}>
           <List.SubHeader theme={theme}>Text to Speech</List.SubHeader>
 
-          <ReaderSheetPreferenceItem
+          <SwitchItem
             label="Enable TTS"
             value={TTSEnable}
             onPress={() => setChapterGeneralSettings({ TTSEnable: !TTSEnable })}
@@ -879,12 +890,10 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
                         value={tts?.engine?.name ?? 'system'}
                         options={[
                           { label: 'System', value: 'system' },
-                          ...engines.map(
-                            (engine): SegmentedControlOption => ({
-                              label: engine.label,
-                              value: engine.name,
-                            }),
-                          ),
+                          ...engines.map((engine): SegmentedControlOption => ({
+                            label: engine.label,
+                            value: engine.name,
+                          })),
                         ]}
                         onChange={value =>
                           handleEngineSelect(
@@ -1044,8 +1053,9 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
                         ? offlineSpeakerAsTtsVoice(tts?.offlineSpeaker ?? 0)
                             .name
                         : onlineSelected
-                        ? tts?.onlineVoice?.name ?? DEFAULT_ONLINE_VOICE.name
-                        : tts?.voice?.name || 'System default'}
+                          ? (tts?.onlineVoice?.name ??
+                            DEFAULT_ONLINE_VOICE.name)
+                          : tts?.voice?.name || 'System default'}
                     </Text>
                     <MaterialCommunityIcons
                       name="chevron-down"
@@ -1083,7 +1093,7 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
                 />
               </View>
 
-              <ReaderSheetPreferenceItem
+              <SwitchItem
                 description={getString(
                   'readerScreen.bottomSheet.ttsAutoPageAdvanceDescription',
                 )}
@@ -1100,7 +1110,7 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
                 theme={theme}
               />
 
-              <ReaderSheetPreferenceItem
+              <SwitchItem
                 description={getString(
                   'readerScreen.bottomSheet.ttsScrollToTopDescription',
                 )}
@@ -1114,7 +1124,7 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
                 theme={theme}
               />
 
-              <ReaderSheetPreferenceItem
+              <SwitchItem
                 description="Highlight each paragraph on the page while it is being read"
                 label="Highlight Paragraphs While Reading"
                 value={tts?.highlightParagraphs !== false}
@@ -1131,7 +1141,7 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
                 theme={theme}
               />
 
-              <ReaderSheetPreferenceItem
+              <SwitchItem
                 description="Don't read text inside brackets aloud — ( ), [ ], { }, 【 】, « », 《 》 and your custom pairs"
                 label="Silence Bracketed Text"
                 value={tts?.silenceBrackets === true}
@@ -1211,10 +1221,10 @@ const TTSTab = ({ scrollRef }: TTSTabProps) => {
           offlineSelected
             ? offlineSpeakerAsTtsVoice(tts?.offlineSpeaker ?? 0)
             : onlineSelected
-            ? tts?.onlineVoice
-              ? onlineSelectionAsTtsVoice(tts.onlineVoice)
-              : undefined
-            : tts?.voice
+              ? tts?.onlineVoice
+                ? onlineSelectionAsTtsVoice(tts.onlineVoice)
+                : undefined
+              : tts?.voice
         }
         languageFilter={selectedLanguage}
       />

@@ -367,6 +367,9 @@ window.tts = new (function () {
   };
 
   this.start = element => {
+    if (element && element !== reader.chapterElement) {
+      window.continuousScroll?.activateForElement?.(element);
+    }
     const startElement = element ?? reader.chapterElement;
     this.initializeQueueFromChapter();
 
@@ -521,6 +524,9 @@ window.tts = new (function () {
   // false when the tap did not land on a readable paragraph.
   this.startFromTap = target => {
     if (!target || !target.parentElement) return false;
+    // Infinite scrolling can show the next chapter before it becomes the
+    // active segment; tapping it should read that chapter, not the old one.
+    window.continuousScroll?.activateForElement?.(target);
     this.initializeQueueFromChapter();
     let element = target;
     while (element && element !== reader.chapterElement) {
@@ -940,6 +946,17 @@ window.continuousScroll = new (function () {
     }
     window.readerSearch?.clear(false);
     reader.post({ type: 'chapter-change', chapterId: segment.chapter.id });
+  };
+
+  this.activateForElement = element => {
+    const index = reader.segments.findIndex(segment =>
+      segment.element.contains(element),
+    );
+    if (index < 0) {
+      return false;
+    }
+    activate(index);
+    return true;
   };
 
   this.update = () => {

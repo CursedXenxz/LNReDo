@@ -51,6 +51,9 @@ export const clampSpeaker = (speaker: unknown): number => {
 /** Reader rate multiplier -> synthesis speed for the offline voice. */
 export const rateToSpeed = (rate: number) => Math.max(0.25, Math.min(3, rate));
 
+export const isOfflineTtsSupported = () =>
+  OfflineTts.isSupported().catch(() => false);
+
 export const isVoiceDownloaded = () => OfflineTts.isVoiceDownloaded();
 
 export const getVoiceDownloadSize = () => OfflineTts.voiceDownloadSize();

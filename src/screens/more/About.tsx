@@ -1,7 +1,6 @@
 import { ScrollView, StyleSheet } from 'react-native';
 
 import * as Linking from 'expo-linking';
-import { version } from '../../../package.json';
 
 import { getString } from '@i18n/translations';
 import { setStringAsync } from 'expo-clipboard';
@@ -10,27 +9,26 @@ import { List, SafeAreaView } from '@components';
 import { MoreHeader } from './components/MoreHeader';
 import { AboutScreenProps } from '@navigators/types';
 import Config from '@env';
+import { LNREDO_VERSION } from '@utils/constants/lnredoVersion';
 
-/* eslint-disable import/no-named-as-default-member */
 const GIT_HASH = Config.GIT_HASH;
 const RELEASE_DATE = Config.RELEASE_DATE;
 const BUILD_TYPE = Config.BUILD_TYPE;
-/* eslint-enable import/no-named-as-default-member */
 
 const AboutScreen = ({ navigation }: AboutScreenProps) => {
   const theme = useTheme();
 
   function getBuildName() {
     if (!GIT_HASH || !RELEASE_DATE || !BUILD_TYPE) {
-      return `Custom build ${version}`;
+      return `Custom build ${LNREDO_VERSION}`;
     } else {
       const localDateTime = isNaN(Number(RELEASE_DATE))
         ? RELEASE_DATE
         : new Date(Number(RELEASE_DATE)).toLocaleString();
       if (BUILD_TYPE === 'Release') {
-        return `${BUILD_TYPE} ${version} (${localDateTime})`;
+        return `${BUILD_TYPE} ${LNREDO_VERSION} (${localDateTime})`;
       }
-      return `${BUILD_TYPE} ${version} (${localDateTime}) Commit: ${GIT_HASH}`;
+      return `${BUILD_TYPE} ${LNREDO_VERSION} (${localDateTime}) Commit: ${GIT_HASH}`;
     }
   }
   return (
@@ -55,7 +53,7 @@ const AboutScreen = ({ navigation }: AboutScreenProps) => {
             title={getString('aboutScreen.whatsNew')}
             onPress={() =>
               Linking.openURL(
-                `https://github.com/lnreader/lnreader/releases/tag/v${version}`,
+                `https://github.com/CursedXenxz/lnreader/releases/tag/v${LNREDO_VERSION}`,
               )
             }
             theme={theme}
@@ -75,9 +73,9 @@ const AboutScreen = ({ navigation }: AboutScreenProps) => {
           />
           <List.Item
             title={getString('aboutScreen.github')}
-            description="https://github.com/lnreader/lnreader"
+            description="https://github.com/CursedXenxz/lnreader"
             onPress={() =>
-              Linking.openURL('https://github.com/lnreader/lnreader')
+              Linking.openURL('https://github.com/CursedXenxz/lnreader')
             }
             theme={theme}
           />

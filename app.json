@@ -1,6 +1,6 @@
 {
   "expo": {
-    "version": "2.1.4",
+    "version": "2.1.5",
     "name": "LNReDo",
     "slug": "LNReDo",
     "scheme": "lnredo",
@@ -63,7 +63,7 @@
       "expo-image"
     ],
     "android": {
-      "versionCode": 4196356,
+      "versionCode": 4196357,
       "package": "com.lnredo.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/native/ic_launcher_foreground.png",
@@ -77,6 +77,10 @@
         "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
         "android.permission.POST_NOTIFICATIONS"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.DETECT_SCREEN_CAPTURE"
       ],
       "intentFilters": [
         {

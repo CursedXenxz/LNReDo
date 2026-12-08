@@ -7,6 +7,7 @@ import {
   resolveLibraryFilters,
 } from '@screens/library/constants/constants';
 import { TtsEngine, TtsVoice } from '@modules/nitro-tts';
+import type { TtsControllerPosition } from '@screens/reader/utils/ttsControllerPosition';
 import { useMMKVObject } from 'react-native-mmkv';
 import { useEffect, useMemo } from 'react';
 import { getMMKVObject } from '@utils/mmkv/mmkv';
@@ -37,6 +38,8 @@ export const getChapterDownloadCooldownMs = (): number => {
     ? ms
     : DEFAULT_CHAPTER_DOWNLOAD_COOLDOWN_MS;
 };
+export const APP_LOCK_ON_LAUNCH_ONLY = -1;
+
 export const BROWSE_SETTINGS = 'BROWSE_SETTINGS';
 export const LIBRARY_SETTINGS = 'LIBRARY_SETTINGS';
 export const CHAPTER_GENERAL_SETTINGS = 'CHAPTER_GENERAL_SETTINGS';
@@ -122,6 +125,19 @@ export interface AppSettings {
   timeTrackingEnabled: boolean;
   /** The timeout after which to consider the user inactive and not track time */
   inactivityTimeoutMs?: number;
+
+  /**
+   * Security settings
+   */
+  /** Require device authentication (biometrics or screen lock) to open the app */
+  appLockEnabled?: boolean;
+  /**
+   * How long the app may stay in the background before it locks again.
+   * `0` locks as soon as it is left, `APP_LOCK_ON_LAUNCH_ONLY` only on launch.
+   */
+  appLockDelayMs?: number;
+  /** Hide content in recent apps and block screenshots/screen recording */
+  secureScreen?: boolean;
 }
 
 export interface BrowseSettings {
@@ -267,6 +283,12 @@ export interface ChapterReaderSettings {
     silenceCustomPairs?: string;
     /** When false, the paragraph being read is not highlighted. */
     highlightParagraphs?: boolean;
+    /**
+     * Relocated floating TTS button position as viewport fractions.
+     * Restored whenever a chapter opens; absent until the user first drags
+     * the button, in which case the CSS default applies.
+     */
+    controllerPosition?: TtsControllerPosition;
   };
   epubLocation: string;
   epubUseAppTheme: boolean;
@@ -344,6 +366,13 @@ const initialAppSettings: AppSettings = {
    */
   timeTrackingEnabled: true,
   inactivityTimeoutMs: 5 * 60 * 1000, // 5 minutes
+
+  /**
+   * Security settings
+   */
+  appLockEnabled: false,
+  appLockDelayMs: 0,
+  secureScreen: false,
 };
 
 const initialBrowseSettings: BrowseSettings = {
@@ -578,7 +607,7 @@ export const useChapterReaderSettings = () => {
         ],
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, []);
   return {
     ...chapterReaderSettings,

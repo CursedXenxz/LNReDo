@@ -19,6 +19,8 @@ type OfflineTtsEvents = {
 };
 
 type OfflineTtsNativeModule = EventEmitter<OfflineTtsEvents> & {
+  /** True when native libraries exist for this device architecture. */
+  isSupported(): Promise<boolean>;
   /** True when the voice package is downloaded and ready to use. */
   isVoiceDownloaded(): Promise<boolean>;
   /** Total size in bytes of the one-time voice download. */

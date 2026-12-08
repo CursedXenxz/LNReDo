@@ -23,8 +23,8 @@ const backendForEngine = (engineName?: string): TtsBackend =>
   isOnlineTtsEngine(engineName)
     ? 'online'
     : isOfflineTtsEngine(engineName)
-    ? 'offline'
-    : 'native';
+      ? 'offline'
+      : 'native';
 
 const initialProgress: TtsProgress = {
   index: 0,

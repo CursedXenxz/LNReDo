@@ -90,9 +90,9 @@ const hasApkAsset = (release: GithubRelease): boolean =>
     asset => asset.name?.endsWith('.apk') && asset.browser_download_url,
   ) ?? false;
 
-const getLatestRelease = (
+const getReleaseCandidates = (
   releases: GithubRelease[],
-): GithubRelease | undefined =>
+): (GithubRelease & { tag_name: string })[] =>
   releases
     .filter(
       (release): release is GithubRelease & { tag_name: string } =>
@@ -108,7 +108,12 @@ const getLatestRelease = (
         return 0;
       }
       return compareVersions(versionB, versionA);
-    })[0];
+    });
+
+const ABI_SUFFIXES = ['arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'];
+
+const isAbiSpecificAsset = (asset: GithubReleaseAsset): boolean =>
+  ABI_SUFFIXES.some(abi => asset.name?.endsWith(`-${abi}.apk`));
 
 const getReleaseDownloadUrl = async (
   assets: GithubReleaseAsset[] = [],
@@ -136,9 +141,15 @@ const getReleaseDownloadUrl = async (
     // Fall back to the universal APK when ABI detection is unavailable.
   }
 
-  return (
-    universalAsset?.browser_download_url || apkAssets[0]?.browser_download_url
-  );
+  if (universalAsset?.browser_download_url) {
+    return universalAsset.browser_download_url;
+  }
+
+  // Older LNReDo releases shipped one unsuffixed APK. Never fall back to a
+  // split APK for another ABI: it would fail to install on this device.
+  return apkAssets.length === 1 && !isAbiSpecificAsset(apkAssets[0])
+    ? apkAssets[0].browser_download_url
+    : undefined;
 };
 
 const shouldCheckForUpdate = (): boolean => {
@@ -184,19 +195,21 @@ export const useAppUpdateChecker = (): AppUpdate => {
 
       MMKVStorage.set(LAST_UPDATE_CHECK_KEY, Date.now());
 
-      const release = getLatestRelease(data as GithubRelease[]);
-      if (!release?.tag_name) {
-        setChecking(false);
-        return;
+      // Skip an incomplete newest release if it has no APK this device can
+      // install, rather than prompting for an update with no download.
+      for (const release of getReleaseCandidates(data as GithubRelease[])) {
+        const downloadUrl = await getReleaseDownloadUrl(release.assets);
+        if (!downloadUrl) {
+          continue;
+        }
+
+        setLatestRelease({
+          tag_name: release.tag_name,
+          body: release.body ?? '',
+          downloadUrl,
+        });
+        break;
       }
-
-      const downloadUrl = await getReleaseDownloadUrl(release.assets);
-
-      setLatestRelease({
-        tag_name: release.tag_name,
-        body: release.body ?? '',
-        downloadUrl,
-      });
       setChecking(false);
     } catch {
       // Silently fail in offline mode or on network errors.
@@ -205,7 +218,7 @@ export const useAppUpdateChecker = (): AppUpdate => {
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // oxlint-disable-next-line react/set-state-in-effect
     void checkForRelease();
   }, [checkForRelease]);
 

@@ -22,7 +22,7 @@ import BottomSheet, {
   BottomSheetRef,
   useTabScrollables,
 } from '@components/BottomSheet/BottomSheet';
-import { List, SegmentedControl, TopTabBar } from '@components';
+import { List, SegmentedControl, SwitchItem, TopTabBar } from '@components';
 import {
   useAppSettings,
   useChapterGeneralSettings,
@@ -31,7 +31,6 @@ import {
 import SheetTabView from '@components/BottomSheet/SheetTabView';
 import { getString } from '@i18n/translations';
 
-import ReaderSheetPreferenceItem from './ReaderSheetPreferenceItem';
 import TextSizeSlider from './TextSizeSlider';
 import ReaderThemeSelector from './ReaderThemeSelector';
 import ReaderTextAlignSelector from './ReaderTextAlignSelector';
@@ -180,7 +179,7 @@ const GeneralTab = React.memo(({ scrollRef }: TabProps) => {
 
   const renderPreference = useCallback(
     (item: GeneralPreference) => (
-      <ReaderSheetPreferenceItem
+      <SwitchItem
         key={item.key}
         description={
           item.description

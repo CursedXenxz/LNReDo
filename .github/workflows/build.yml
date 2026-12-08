@@ -128,9 +128,9 @@ jobs:
           echo "PRERELEASE_VERSION_CODE=$((base_version_code + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "PRERELEASE_VERSION_NAME=${base_version_name}-pre.r${GITHUB_RUN_NUMBER}.${short_sha}" >> "$GITHUB_ENV"
           echo "PRERELEASE_ARTIFACT_NAME=LNReDo-${short_sha}" >> "$GITHUB_ENV"
-          echo "PRERELEASE_APK_NAME=LNReDo-r${GITHUB_RUN_NUMBER}-${short_sha}.apk" >> "$GITHUB_ENV"
+          echo "PRERELEASE_APK_PREFIX=LNReDo-r${GITHUB_RUN_NUMBER}-${short_sha}" >> "$GITHUB_ENV"
 
-      - name: Build Preview APK
+      - name: Build Preview APKs
         working-directory: android
         run: |
           mkdir -p app/build/intermediates/sourcemaps/react/preRelease
@@ -138,13 +138,18 @@ jobs:
           ./gradlew :app:assemblePreRelease \
             --build-cache \
             --parallel \
+            -PreleaseAbiSplits=true \
             -PpreReleaseVersionCode="$PRERELEASE_VERSION_CODE" \
             -PpreReleaseVersionName="$PRERELEASE_VERSION_NAME" \
             --stacktrace
 
-          mv \
-            app/build/outputs/apk/preRelease/app-preRelease.apk \
-            "app/build/outputs/apk/preRelease/$PRERELEASE_APK_NAME"
+          for abi in arm64-v8a armeabi-v7a x86 x86_64 universal; do
+            mv \
+              "app/build/outputs/apk/preRelease/app-${abi}-preRelease.apk" \
+              "app/build/outputs/apk/preRelease/${PRERELEASE_APK_PREFIX}-${abi}.apk"
+          done
+
+          ls -lh app/build/outputs/apk/preRelease/*.apk
 
       - name: Upload Preview Sourcemap
         uses: actions/upload-artifact@v4
@@ -154,12 +159,12 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
-      - name: Upload Preview APK
+      - name: Upload Preview APKs
         id: upload-nightly
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.PRERELEASE_ARTIFACT_NAME }}
-          path: android/app/build/outputs/apk/preRelease/${{ env.PRERELEASE_APK_NAME }}
+          path: android/app/build/outputs/apk/preRelease/${{ env.PRERELEASE_APK_PREFIX }}-*.apk
           if-no-files-found: error
           retention-days: 14
           compression-level: 0

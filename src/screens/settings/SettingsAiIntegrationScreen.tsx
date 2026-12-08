@@ -134,10 +134,10 @@ const SettingsAiIntegrationScreen = ({
     testState.status === 'ready'
       ? getString('aiIntegrationScreen.apiReady')
       : testState.status === 'testing'
-      ? getString('aiIntegrationScreen.testing')
-      : testState.status === 'error'
-      ? testState.message
-      : getString('aiIntegrationScreen.testApiIdle');
+        ? getString('aiIntegrationScreen.testing')
+        : testState.status === 'error'
+          ? testState.message
+          : getString('aiIntegrationScreen.testApiIdle');
 
   const textInputProps = {
     mode: 'outlined' as const,

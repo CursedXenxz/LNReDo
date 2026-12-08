@@ -7,7 +7,7 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 
-import { List, SegmentedControl } from '@components';
+import { List, SegmentedControl, SwitchItem } from '@components';
 import { useTheme } from '@hooks/persisted';
 import { useAiTranslation } from '@hooks/persisted/useAiTranslation';
 import {
@@ -16,7 +16,6 @@ import {
 } from '@services/translation/aiTranslation';
 import { showToast } from '@utils/showToast';
 import { useChapterContext } from '../../ChapterContext';
-import ReaderSheetPreferenceItem from './ReaderSheetPreferenceItem';
 
 interface TranslateTabProps {
   scrollRef?: React.Ref<ScrollViewInstance>;
@@ -92,7 +91,7 @@ const TranslateTab = ({ scrollRef }: TranslateTabProps) => {
             ]}
             onChange={value =>
               setProvider(
-                value === 'off' ? 'none' : settings.lastProvider ?? 'gemini',
+                value === 'off' ? 'none' : (settings.lastProvider ?? 'gemini'),
               )
             }
           />
@@ -104,7 +103,7 @@ const TranslateTab = ({ scrollRef }: TranslateTabProps) => {
           on this device.
         </Text>
 
-        <ReaderSheetPreferenceItem
+        <SwitchItem
           label="Auto-translate chapters"
           value={settings.autoTranslate}
           onPress={() =>
@@ -118,8 +117,8 @@ const TranslateTab = ({ scrollRef }: TranslateTabProps) => {
             isTranslating
               ? 'Translating…'
               : cached
-              ? 'Re-translate this chapter'
-              : 'Translate this chapter'
+                ? 'Re-translate this chapter'
+                : 'Translate this chapter'
           }
           description={
             progressText ||
@@ -134,7 +133,7 @@ const TranslateTab = ({ scrollRef }: TranslateTabProps) => {
 
         {cached ? (
           <>
-            <ReaderSheetPreferenceItem
+            <SwitchItem
               label="Show translation"
               value={showingTranslation}
               onPress={() =>

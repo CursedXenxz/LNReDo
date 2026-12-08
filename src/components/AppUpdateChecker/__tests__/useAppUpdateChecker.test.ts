@@ -1,5 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
+import DeviceInfo from 'react-native-device-info';
+
 import { MMKVStorage } from '@utils/mmkv/mmkv';
 
 import { useAppUpdateChecker } from '../useAppUpdateChecker';
@@ -47,6 +49,7 @@ describe('useAppUpdateChecker', () => {
     jest.clearAllMocks();
     jest.mocked(MMKVStorage.getNumber).mockReturnValue(undefined);
     jest.mocked(MMKVStorage.getString).mockReturnValue(undefined);
+    jest.mocked(DeviceInfo.supportedAbis).mockResolvedValue(['arm64-v8a']);
   });
 
   afterEach(() => {
@@ -54,7 +57,7 @@ describe('useAppUpdateChecker', () => {
   });
 
   it('checks the LNReDo repository and reports a newer lnredo release', async () => {
-    const release = makeRelease('v2.1.4-lnredo.11');
+    const release = makeRelease('v2.1.5-lnredo.11');
     const fetchSpy = mockFetchReleases([release]);
 
     const { result } = renderHook(useAppUpdateChecker);
@@ -72,23 +75,23 @@ describe('useAppUpdateChecker', () => {
 
   it('selects the highest installable non-draft LNReDo release', async () => {
     mockFetchReleases([
-      makeRelease('v2.1.4-lnredo.9'),
-      makeRelease('v2.1.4-lnredo.12', { draft: true }),
-      makeRelease('v2.1.4-lnredo.13', { assets: [] }),
+      makeRelease('v2.1.5-lnredo.9'),
+      makeRelease('v2.1.5-lnredo.12', { draft: true }),
+      makeRelease('v2.1.5-lnredo.13', { assets: [] }),
       makeRelease('not-a-version'),
-      makeRelease('v2.1.4-lnredo.11'),
+      makeRelease('v2.1.5-lnredo.11'),
     ]);
 
     const { result } = renderHook(useAppUpdateChecker);
 
     await waitFor(() =>
-      expect(result.current.latestRelease?.tag_name).toBe('v2.1.4-lnredo.11'),
+      expect(result.current.latestRelease?.tag_name).toBe('v2.1.5-lnredo.11'),
     );
     expect(result.current.isNewVersion).toBe(true);
   });
 
   it('does not report the installed LNReDo version as an update', async () => {
-    mockFetchReleases([makeRelease('v2.1.4-lnredo.10')]);
+    mockFetchReleases([makeRelease('v2.1.5-lnredo.10')]);
 
     const { result } = renderHook(useAppUpdateChecker);
 
@@ -97,7 +100,7 @@ describe('useAppUpdateChecker', () => {
   });
 
   it('does not report an older LNReDo version as an update', async () => {
-    mockFetchReleases([makeRelease('v2.1.4-lnredo.9')]);
+    mockFetchReleases([makeRelease('v2.1.5-lnredo.9')]);
 
     const { result } = renderHook(useAppUpdateChecker);
 
@@ -106,7 +109,7 @@ describe('useAppUpdateChecker', () => {
   });
 
   it('persists and immediately suppresses the ignored release', async () => {
-    const release = makeRelease('v2.1.4-lnredo.11');
+    const release = makeRelease('v2.1.5-lnredo.11');
     mockFetchReleases([release]);
 
     const { result } = renderHook(useAppUpdateChecker);
@@ -122,7 +125,7 @@ describe('useAppUpdateChecker', () => {
   });
 
   it('does not report a release that was ignored previously', async () => {
-    const release = makeRelease('v2.1.4-lnredo.11');
+    const release = makeRelease('v2.1.5-lnredo.11');
     jest.mocked(MMKVStorage.getString).mockReturnValue(release.tag_name);
     mockFetchReleases([release]);
 
@@ -133,12 +136,96 @@ describe('useAppUpdateChecker', () => {
   });
 
   it('reports a newer release after an older version was ignored', async () => {
-    jest.mocked(MMKVStorage.getString).mockReturnValue('v2.1.4-lnredo.10');
-    mockFetchReleases([makeRelease('v2.1.4-lnredo.11')]);
+    jest.mocked(MMKVStorage.getString).mockReturnValue('v2.1.5-lnredo.10');
+    mockFetchReleases([makeRelease('v2.1.5-lnredo.11')]);
 
     const { result } = renderHook(useAppUpdateChecker);
 
     await waitFor(() => expect(result.current.isNewVersion).toBe(true));
+  });
+
+  it('selects the split APK matching the device ABI', async () => {
+    const release = makeRelease('v2.1.5-lnredo.11', {
+      assets: ['armeabi-v7a', 'x86', 'x86_64', 'universal', 'arm64-v8a'].map(
+        abi => ({
+          name: `LNReDo-v2.1.5-lnredo.11-${abi}.apk`,
+          browser_download_url: `https://example.com/${abi}.apk`,
+        }),
+      ),
+    });
+    mockFetchReleases([release]);
+
+    const { result } = renderHook(useAppUpdateChecker);
+
+    await waitFor(() => expect(result.current.isNewVersion).toBe(true));
+    expect(result.current.latestRelease?.downloadUrl).toBe(
+      'https://example.com/arm64-v8a.apk',
+    );
+  });
+
+  it('prefers x86_64 over x86 when both are supported', async () => {
+    jest.mocked(DeviceInfo.supportedAbis).mockResolvedValue(['x86_64', 'x86']);
+    const release = makeRelease('v2.1.5-lnredo.11', {
+      assets: ['x86', 'x86_64', 'universal'].map(abi => ({
+        name: `LNReDo-v2.1.5-lnredo.11-${abi}.apk`,
+        browser_download_url: `https://example.com/${abi}.apk`,
+      })),
+    });
+    mockFetchReleases([release]);
+
+    const { result } = renderHook(useAppUpdateChecker);
+
+    await waitFor(() => expect(result.current.isNewVersion).toBe(true));
+    expect(result.current.latestRelease?.downloadUrl).toBe(
+      'https://example.com/x86_64.apk',
+    );
+  });
+
+  it('falls back to the universal APK when no split matches', async () => {
+    jest.mocked(DeviceInfo.supportedAbis).mockResolvedValue(['arm64-v8a']);
+    const release = makeRelease('v2.1.5-lnredo.11', {
+      assets: ['x86_64', 'universal'].map(abi => ({
+        name: `LNReDo-v2.1.5-lnredo.11-${abi}.apk`,
+        browser_download_url: `https://example.com/${abi}.apk`,
+      })),
+    });
+    mockFetchReleases([release]);
+
+    const { result } = renderHook(useAppUpdateChecker);
+
+    await waitFor(() => expect(result.current.isNewVersion).toBe(true));
+    expect(result.current.latestRelease?.downloadUrl).toBe(
+      'https://example.com/universal.apk',
+    );
+  });
+
+  it('skips a newer release with no installable APK for this device', async () => {
+    const incomplete = makeRelease('v2.1.5-lnredo.12', {
+      assets: [
+        {
+          name: 'LNReDo-v2.1.5-lnredo.12-x86_64.apk',
+          browser_download_url: 'https://example.com/x86_64.apk',
+        },
+      ],
+    });
+    const installable = makeRelease('v2.1.5-lnredo.11', {
+      assets: [
+        {
+          name: 'LNReDo-v2.1.5-lnredo.11-arm64-v8a.apk',
+          browser_download_url: 'https://example.com/arm64-v8a.apk',
+        },
+      ],
+    });
+    mockFetchReleases([incomplete, installable]);
+
+    const { result } = renderHook(useAppUpdateChecker);
+
+    await waitFor(() =>
+      expect(result.current.latestRelease?.tag_name).toBe('v2.1.5-lnredo.11'),
+    );
+    expect(result.current.latestRelease?.downloadUrl).toBe(
+      'https://example.com/arm64-v8a.apk',
+    );
   });
 
   it('handles a malformed releases response without reporting an update', async () => {
