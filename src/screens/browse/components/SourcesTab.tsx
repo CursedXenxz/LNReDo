@@ -15,7 +15,6 @@ import {
 } from '@hooks/persisted';
 import { BrowseScreenProps } from '@navigators/types';
 import { PluginItem } from '@plugins/types';
-import { isNsfwPlugin } from '@hooks/persisted/pluginSelectors';
 import { getString } from '@i18n/translations';
 import { ThemeColors } from '@theme/types';
 import { getLocaleLanguageName } from '@utils/constants/languages';
@@ -76,9 +75,6 @@ const SourceRow = memo(
             style={[styles.description, { color: theme.onSurfaceVariant }]}
           >
             {getLocaleLanguageName(plugin.lang)}
-            {isNsfwPlugin(plugin) ? (
-              <Text style={{ color: theme.error }}>{' · 18+'}</Text>
-            ) : null}
           </Text>
         </View>
       </View>

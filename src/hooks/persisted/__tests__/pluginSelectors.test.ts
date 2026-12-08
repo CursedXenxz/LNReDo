@@ -48,9 +48,10 @@ describe('NSFW plugin filter', () => {
   const named = { ...plugin('named', 'English'), name: 'Spicy Reads 18+' };
   const clean = plugin('clean', 'English');
 
-  it('detects the nsfw flag and 18+/NSFW name marks', () => {
+  it('only counts plugins explicitly flagged nsfw', () => {
     expect(isNsfwPlugin(flagged)).toBe(true);
-    expect(isNsfwPlugin(named)).toBe(true);
+    // A name that merely mentions 18+ is not enough.
+    expect(isNsfwPlugin(named)).toBe(false);
     expect(isNsfwPlugin(clean)).toBe(false);
   });
 
@@ -59,13 +60,13 @@ describe('NSFW plugin filter', () => {
 
     expect(
       filterInstalledPlugins(all, ['English']).map(item => item.id),
-    ).toEqual(['clean']);
+    ).toEqual(['named', 'clean']);
     expect(
       filterInstalledPlugins(all, ['English'], true).map(item => item.id),
     ).toEqual(['flagged', 'named', 'clean']);
     expect(
       filterAvailablePlugins(all, [], ['English']).map(item => item.id),
-    ).toEqual(['clean']);
+    ).toEqual(['named', 'clean']);
     expect(
       filterAvailablePlugins(all, [], ['English'], true).map(item => item.id),
     ).toEqual(['flagged', 'named', 'clean']);

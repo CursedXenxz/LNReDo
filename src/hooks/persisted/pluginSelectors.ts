@@ -17,13 +17,11 @@ export const getLastUsedPluginId = (storedValue: unknown) => {
 };
 
 /**
- * A plugin counts as NSFW when its repository entry sets `nsfw: true`,
- * or — for repositories that have not adopted the flag yet — when its
- * name or id is marked 18+/NSFW.
+ * A plugin counts as NSFW only when its repository entry explicitly
+ * sets `nsfw: true`. Unmarked plugins are never treated as NSFW.
  */
 export const isNsfwPlugin = (plugin: PluginItem): boolean =>
-  plugin.nsfw === true ||
-  /\b18\+|\bnsfw\b/i.test(`${plugin.name} ${plugin.id}`);
+  plugin.nsfw === true;
 
 export const filterInstalledPlugins = (
   installedPlugins: readonly PluginItem[],
