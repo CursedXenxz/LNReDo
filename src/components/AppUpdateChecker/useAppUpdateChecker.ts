@@ -36,7 +36,7 @@ interface ParsedVersion {
 // LNReDo releases are published as prereleases, so GitHub's
 // /releases/latest endpoint cannot be used here: it excludes them.
 const RELEASES_URL =
-  'https://api.github.com/repos/CursedXenxz/lnreader/releases?per_page=20';
+  'https://api.github.com/repos/CursedXenxz/LNReDo/releases?per_page=20';
 const LAST_UPDATE_CHECK_KEY = 'LAST_UPDATE_CHECK';
 const IGNORED_UPDATE_VERSION_KEY = 'IGNORED_UPDATE_VERSION';
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;

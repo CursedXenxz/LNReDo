@@ -64,7 +64,7 @@ describe('useAppUpdateChecker', () => {
 
     await waitFor(() => expect(result.current.isNewVersion).toBe(true));
     expect(fetchSpy).toHaveBeenCalledWith(
-      'https://api.github.com/repos/CursedXenxz/lnreader/releases?per_page=20',
+      'https://api.github.com/repos/CursedXenxz/LNReDo/releases?per_page=20',
     );
     expect(result.current.latestRelease).toEqual({
       tag_name: release.tag_name,

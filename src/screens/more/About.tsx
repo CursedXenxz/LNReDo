@@ -53,7 +53,7 @@ const AboutScreen = ({ navigation }: AboutScreenProps) => {
             title={getString('aboutScreen.whatsNew')}
             onPress={() =>
               Linking.openURL(
-                `https://github.com/CursedXenxz/lnreader/releases/tag/v${LNREDO_VERSION}`,
+                `https://github.com/CursedXenxz/LNReDo/releases/tag/v${LNREDO_VERSION}`,
               )
             }
             theme={theme}
@@ -73,9 +73,9 @@ const AboutScreen = ({ navigation }: AboutScreenProps) => {
           />
           <List.Item
             title={getString('aboutScreen.github')}
-            description="https://github.com/CursedXenxz/lnreader"
+            description="https://github.com/CursedXenxz/LNReDo"
             onPress={() =>
-              Linking.openURL('https://github.com/CursedXenxz/lnreader')
+              Linking.openURL('https://github.com/CursedXenxz/LNReDo')
             }
             theme={theme}
           />
