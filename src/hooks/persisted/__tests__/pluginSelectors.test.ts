@@ -3,6 +3,7 @@ import { PluginItem } from '@plugins/types';
 import {
   filterAvailablePlugins,
   filterInstalledPlugins,
+  isNsfwPlugin,
 } from '../pluginSelectors';
 
 const plugin = (id: string, lang: string): PluginItem => ({
@@ -39,5 +40,34 @@ describe('plugin language filter', () => {
     expect(
       filterAvailablePlugins(available, [], ['Bangla']).map(item => item.id),
     ).toEqual(['new-bn']);
+  });
+});
+
+describe('NSFW plugin filter', () => {
+  const flagged = { ...plugin('flagged', 'English'), nsfw: true };
+  const named = { ...plugin('named', 'English'), name: 'Spicy Reads 18+' };
+  const clean = plugin('clean', 'English');
+
+  it('detects the nsfw flag and 18+/NSFW name marks', () => {
+    expect(isNsfwPlugin(flagged)).toBe(true);
+    expect(isNsfwPlugin(named)).toBe(true);
+    expect(isNsfwPlugin(clean)).toBe(false);
+  });
+
+  it('hides NSFW plugins by default and shows them when enabled', () => {
+    const all = [flagged, named, clean];
+
+    expect(
+      filterInstalledPlugins(all, ['English']).map(item => item.id),
+    ).toEqual(['clean']);
+    expect(
+      filterInstalledPlugins(all, ['English'], true).map(item => item.id),
+    ).toEqual(['flagged', 'named', 'clean']);
+    expect(
+      filterAvailablePlugins(all, [], ['English']).map(item => item.id),
+    ).toEqual(['clean']);
+    expect(
+      filterAvailablePlugins(all, [], ['English'], true).map(item => item.id),
+    ).toEqual(['flagged', 'named', 'clean']);
   });
 });

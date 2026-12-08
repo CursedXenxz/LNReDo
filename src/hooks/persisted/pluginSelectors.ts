@@ -16,16 +16,28 @@ export const getLastUsedPluginId = (storedValue: unknown) => {
   return undefined;
 };
 
+/**
+ * A plugin counts as NSFW when its repository entry sets `nsfw: true`,
+ * or — for repositories that have not adopted the flag yet — when its
+ * name or id is marked 18+/NSFW.
+ */
+export const isNsfwPlugin = (plugin: PluginItem): boolean =>
+  plugin.nsfw === true ||
+  /\b18\+|\bnsfw\b/i.test(`${plugin.name} ${plugin.id}`);
+
 export const filterInstalledPlugins = (
   installedPlugins: readonly PluginItem[],
   languagesFilter: readonly string[],
+  showNsfwPlugins = false,
 ) => {
   const enabledLanguages = new Set(
     languagesFilter.map(normalizePluginLanguage),
   );
 
-  return installedPlugins.filter(plugin =>
-    enabledLanguages.has(normalizePluginLanguage(plugin.lang)),
+  return installedPlugins.filter(
+    plugin =>
+      enabledLanguages.has(normalizePluginLanguage(plugin.lang)) &&
+      (showNsfwPlugins || !isNsfwPlugin(plugin)),
   );
 };
 
@@ -33,6 +45,7 @@ export const filterAvailablePlugins = (
   availablePlugins: readonly PluginItem[],
   installedPlugins: readonly PluginItem[],
   languagesFilter: readonly string[],
+  showNsfwPlugins = false,
 ) => {
   const enabledLanguages = new Set(
     languagesFilter.map(normalizePluginLanguage),
@@ -42,6 +55,7 @@ export const filterAvailablePlugins = (
   return availablePlugins.filter(
     plugin =>
       enabledLanguages.has(normalizePluginLanguage(plugin.lang)) &&
+      (showNsfwPlugins || !isNsfwPlugin(plugin)) &&
       !installedPluginIds.has(plugin.id),
   );
 };

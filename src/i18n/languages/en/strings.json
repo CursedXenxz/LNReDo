@@ -322,7 +322,9 @@
   "browseSettingsScreen": {
     "concurrentSearches": "Concurrent Source Searches",
     "multi": "Multi",
-    "languages": "Languages"
+    "languages": "Languages",
+    "plugins": "Plugins",
+    "showNsfwPlugins": "Show NSFW (18+) plugins"
   },
   "categories": {
     "addCategories": "Add category",

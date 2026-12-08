@@ -119,6 +119,8 @@ export interface PluginItem {
   customCSS?: string;
   hasUpdate?: boolean;
   hasSettings?: boolean;
+  /** Repository marks this plugin as adult (18+) content. */
+  nsfw?: boolean;
 }
 
 export interface ImageRequestInit {

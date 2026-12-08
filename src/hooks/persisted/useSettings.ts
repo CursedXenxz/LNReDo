@@ -143,6 +143,8 @@ export interface AppSettings {
 export interface BrowseSettings {
   showMyAnimeList: boolean;
   showAniList: boolean;
+  /** Show NSFW (18+) plugins in Browse. Off by default. */
+  showNsfwPlugins?: boolean;
   globalSearchConcurrency?: number;
 }
 
@@ -378,6 +380,7 @@ const initialAppSettings: AppSettings = {
 const initialBrowseSettings: BrowseSettings = {
   showMyAnimeList: true,
   showAniList: true,
+  showNsfwPlugins: false,
   globalSearchConcurrency: 3,
 };
 

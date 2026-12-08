@@ -284,6 +284,8 @@ export interface StringMap {
   'browseSettingsScreen.concurrentSearches': 'string';
   'browseSettingsScreen.multi': 'string';
   'browseSettingsScreen.languages': 'string';
+  'browseSettingsScreen.plugins': 'string';
+  'browseSettingsScreen.showNsfwPlugins': 'string';
   'categories.addCategories': 'string';
   'categories.cantDeleteDefault': 'string';
   'categories.default': 'string';

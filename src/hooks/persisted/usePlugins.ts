@@ -19,6 +19,7 @@ import {
   getLastUsedPluginId,
   reconcileInstalledPluginUpdates,
 } from './pluginSelectors';
+import { useBrowseSettings } from './useSettings';
 
 export const AVAILABLE_PLUGINS = 'AVAILABLE_PLUGINS';
 export const INSTALLED_PLUGINS = INSTALLED_PLUGINS_KEY;
@@ -33,7 +34,9 @@ const legacyFilteredPluginKeys = [
 ];
 const defaultLanguage =
   languagesMapping[getLocales()[0]?.languageCode ?? 'en'] ?? 'English';
-const defaultLanguagesFilter = [defaultLanguage];
+// Bangla is on by default in Browse, alongside the device language.
+const defaultLanguagesFilter = [...new Set([defaultLanguage, 'Bangla'])];
+const BANGLA_DEFAULT_APPLIED_KEY = 'BANGLA_DEFAULT_APPLIED';
 const emptyPluginList: PluginItem[] = [];
 const emptyStringList: string[] = [];
 
@@ -73,6 +76,19 @@ export const useLanguagesFilter = () => {
   const [languagesFilter = defaultLanguagesFilter] =
     useMMKVObject<string[]>(LANGUAGES_FILTER);
 
+  // One-time: turn Bangla on for installs that already saved a filter
+  // before it became a default. Turning it off afterwards sticks.
+  useEffect(() => {
+    if (MMKVStorage.getBoolean(BANGLA_DEFAULT_APPLIED_KEY)) {
+      return;
+    }
+    const stored = getMMKVObject<string[]>(LANGUAGES_FILTER);
+    if (stored && !stored.includes('Bangla')) {
+      setMMKVObject(LANGUAGES_FILTER, [...stored, 'Bangla']);
+    }
+    MMKVStorage.set(BANGLA_DEFAULT_APPLIED_KEY, true);
+  }, []);
+
   return languagesFilter;
 };
 
@@ -101,10 +117,16 @@ export const useLastUsedPluginId = () => {
 export const useFilteredInstalledPlugins = () => {
   const installedPlugins = useInstalledPlugins();
   const languagesFilter = useLanguagesFilter();
+  const { showNsfwPlugins = false } = useBrowseSettings();
 
   return useMemo(
-    () => filterInstalledPlugins(installedPlugins, languagesFilter),
-    [installedPlugins, languagesFilter],
+    () =>
+      filterInstalledPlugins(
+        installedPlugins,
+        languagesFilter,
+        showNsfwPlugins,
+      ),
+    [installedPlugins, languagesFilter, showNsfwPlugins],
   );
 };
 
@@ -112,6 +134,7 @@ export const useFilteredAvailablePlugins = () => {
   const availablePlugins = useAvailablePlugins();
   const installedPlugins = useInstalledPlugins();
   const languagesFilter = useLanguagesFilter();
+  const { showNsfwPlugins = false } = useBrowseSettings();
 
   return useMemo(
     () =>
@@ -119,8 +142,9 @@ export const useFilteredAvailablePlugins = () => {
         availablePlugins,
         installedPlugins,
         languagesFilter,
+        showNsfwPlugins,
       ),
-    [availablePlugins, installedPlugins, languagesFilter],
+    [availablePlugins, installedPlugins, languagesFilter, showNsfwPlugins],
   );
 };
 

@@ -22,6 +22,7 @@ const BrowseSettings = ({ navigation }: BrowseSettingsScreenProp) => {
   const {
     showMyAnimeList,
     showAniList,
+    showNsfwPlugins = false,
     globalSearchConcurrency,
     setBrowseSettings,
   } = useBrowseSettings();
@@ -70,6 +71,18 @@ const BrowseSettings = ({ navigation }: BrowseSettingsScreenProp) => {
               value={showMyAnimeList}
               onPress={() =>
                 setBrowseSettings({ showMyAnimeList: !showMyAnimeList })
+              }
+              theme={theme}
+            />
+            <List.Divider theme={theme} />
+            <List.SubHeader theme={theme}>
+              {getString('browseSettingsScreen.plugins')}
+            </List.SubHeader>
+            <SwitchItem
+              label={getString('browseSettingsScreen.showNsfwPlugins')}
+              value={showNsfwPlugins}
+              onPress={() =>
+                setBrowseSettings({ showNsfwPlugins: !showNsfwPlugins })
               }
               theme={theme}
             />
