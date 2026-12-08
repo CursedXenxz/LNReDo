@@ -152,11 +152,11 @@ jobs:
           MYANIMELIST_CLIENT_ID: ${{ vars.MYANIMELIST_CLIENT_ID }}
           ANILIST_CLIENT_ID: ${{ vars.ANILIST_CLIENT_ID }}
         run: |
+          # Client IDs come from the env vars above; passing empty
+          # values as flags would break when they are not configured.
           pnpm generate:env:release \
             --build-type "Release" \
-            --node-env "production" \
-            --myanimelist-client-id "$MYANIMELIST_CLIENT_ID" \
-            --anilist-client-id "$ANILIST_CLIENT_ID"
+            --node-env "production"
 
       - name: Generate Native Android Project
         run: |
