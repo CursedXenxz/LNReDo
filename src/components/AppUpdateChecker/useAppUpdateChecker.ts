@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import DeviceInfo from 'react-native-device-info';
 
-import { newer } from '@utils/compareVersion';
+import { LNREDO_VERSION } from '@utils/constants/lnredoVersion';
 import { MMKVStorage } from '@utils/mmkv/mmkv';
-
-import { version } from '../../../package.json';
 
 interface AppUpdate {
   isNewVersion: boolean;
@@ -20,6 +18,7 @@ interface GithubReleaseAsset {
 interface GithubRelease {
   tag_name?: string;
   body?: string;
+  draft?: boolean;
   assets?: GithubReleaseAsset[];
 }
 
@@ -29,11 +28,87 @@ export interface AppRelease {
   downloadUrl?: string;
 }
 
-const LATEST_RELEASE_URL =
-  'https://api.github.com/repos/LNReader/lnreader/releases/latest';
+interface ParsedVersion {
+  base: [number, number, number];
+  lnredoBuild?: number;
+}
+
+// LNReDo releases are published as prereleases, so GitHub's
+// /releases/latest endpoint cannot be used here: it excludes them.
+const RELEASES_URL =
+  'https://api.github.com/repos/CursedXenxz/lnreader/releases?per_page=20';
 const LAST_UPDATE_CHECK_KEY = 'LAST_UPDATE_CHECK';
 const IGNORED_UPDATE_VERSION_KEY = 'IGNORED_UPDATE_VERSION';
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const VERSION_PATTERN = /^v?(\d+)\.(\d+)\.(\d+)(?:-lnredo\.(\d+))?$/;
+
+const parseVersion = (version: string): ParsedVersion | undefined => {
+  const match = VERSION_PATTERN.exec(version.trim());
+  if (!match) {
+    return undefined;
+  }
+
+  return {
+    base: [Number(match[1]), Number(match[2]), Number(match[3])],
+    lnredoBuild: match[4] === undefined ? undefined : Number(match[4]),
+  };
+};
+
+const compareVersions = (a: ParsedVersion, b: ParsedVersion): number => {
+  for (let i = 0; i < a.base.length; i++) {
+    if (a.base[i] !== b.base[i]) {
+      return a.base[i] - b.base[i];
+    }
+  }
+
+  if (a.lnredoBuild === undefined && b.lnredoBuild === undefined) {
+    return 0;
+  }
+  // A stable release is newer than an lnredo prerelease of the same base.
+  if (a.lnredoBuild === undefined) {
+    return 1;
+  }
+  if (b.lnredoBuild === undefined) {
+    return -1;
+  }
+  return a.lnredoBuild - b.lnredoBuild;
+};
+
+const currentVersion = parseVersion(LNREDO_VERSION);
+
+const isNewerVersion = (versionTag: string): boolean => {
+  const releaseVersion = parseVersion(versionTag);
+  return (
+    releaseVersion !== undefined &&
+    currentVersion !== undefined &&
+    compareVersions(releaseVersion, currentVersion) > 0
+  );
+};
+
+const hasApkAsset = (release: GithubRelease): boolean =>
+  release.assets?.some(
+    asset => asset.name?.endsWith('.apk') && asset.browser_download_url,
+  ) ?? false;
+
+const getLatestRelease = (
+  releases: GithubRelease[],
+): GithubRelease | undefined =>
+  releases
+    .filter(
+      (release): release is GithubRelease & { tag_name: string } =>
+        !release.draft &&
+        typeof release.tag_name === 'string' &&
+        parseVersion(release.tag_name) !== undefined &&
+        hasApkAsset(release),
+    )
+    .sort((a, b) => {
+      const versionA = parseVersion(a.tag_name);
+      const versionB = parseVersion(b.tag_name);
+      if (!versionA || !versionB) {
+        return 0;
+      }
+      return compareVersions(versionB, versionA);
+    })[0];
 
 const getReleaseDownloadUrl = async (
   assets: GithubReleaseAsset[] = [],
@@ -75,11 +150,6 @@ const shouldCheckForUpdate = (): boolean => {
   return Date.now() - lastCheckTime >= ONE_DAY_MS;
 };
 
-const isNewerVersion = (versionTag: string): boolean => {
-  const normalizedVersion = versionTag.replace(/[^\d.]/, '');
-  return newer(normalizedVersion, `${version}`);
-};
-
 export const useAppUpdateChecker = (): AppUpdate => {
   const [checking, setChecking] = useState(true);
   const [latestRelease, setLatestRelease] = useState<AppRelease>();
@@ -99,26 +169,32 @@ export const useAppUpdateChecker = (): AppUpdate => {
     }
 
     try {
-      const response = await fetch(LATEST_RELEASE_URL);
+      const response = await fetch(RELEASES_URL);
 
       if (!response.ok) {
         setChecking(false);
         return;
       }
 
-      const data = (await response.json()) as GithubRelease;
-
-      if (!data.tag_name) {
+      const data = (await response.json()) as unknown;
+      if (!Array.isArray(data)) {
         setChecking(false);
         return;
       }
 
-      const downloadUrl = await getReleaseDownloadUrl(data.assets);
-
       MMKVStorage.set(LAST_UPDATE_CHECK_KEY, Date.now());
+
+      const release = getLatestRelease(data as GithubRelease[]);
+      if (!release?.tag_name) {
+        setChecking(false);
+        return;
+      }
+
+      const downloadUrl = await getReleaseDownloadUrl(release.assets);
+
       setLatestRelease({
-        tag_name: data.tag_name,
-        body: data.body ?? '',
+        tag_name: release.tag_name,
+        body: release.body ?? '',
         downloadUrl,
       });
       setChecking(false);
