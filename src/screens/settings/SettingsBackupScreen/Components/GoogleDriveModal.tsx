@@ -324,6 +324,12 @@ export default function GoogleDriveModal({
   useEffect(() => {
     GoogleSignin.configure({
       scopes: [DRIVE_SCOPE],
+      // LNReDo's own Google Cloud project (lnredo-517117). The Android
+      // OAuth clients are registered for com.lnredo.app and
+      // com.lnredo.app.preRelease; this Web client ID is what Google
+      // Sign-In validates against. It is a public identifier, not a secret.
+      webClientId:
+        '18700578415-jof19lg444q2d01a2nkrj5kl4beb5lpm.apps.googleusercontent.com',
     });
     const isSignedIn = GoogleSignin.hasPreviousSignIn();
     if (isSignedIn) {
